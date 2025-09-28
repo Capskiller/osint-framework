@@ -1,0 +1,429 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-6">
+    <!-- En-tête du dashboard -->
+    <div class="mb-8">
+        <h1 class="text-4xl font-bold mb-2">
+            <i class="fas fa-chart-line text-cyan-400 mr-3"></i>
+            Dashboard OSINT
+        </h1>
+        <p class="text-slate-400 text-lg">Vue d'ensemble du système et activité en temps réel</p>
+    </div>
+
+    <!-- Métriques principales -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <!-- Statut système -->
+        <div class="stat glass-effect rounded-2xl p-6">
+            <div class="stat-figure text-cyan-400">
+                <i class="fas fa-heartbeat text-3xl"></i>
+            </div>
+            <div class="stat-title text-slate-400">Statut Système</div>
+            <div id="system-status-value" class="stat-value text-2xl text-cyan-400">Vérification...</div>
+            <div class="stat-desc text-slate-500">Dernière vérification: <span id="last-check">--</span></div>
+        </div>
+
+        <!-- Investigations totales -->
+        <div class="stat glass-effect rounded-2xl p-6">
+            <div class="stat-figure text-purple-400">
+                <i class="fas fa-search text-3xl"></i>
+            </div>
+            <div class="stat-title text-slate-400">Investigations</div>
+            <div id="total-investigations" class="stat-value text-2xl text-purple-400">0</div>
+            <div class="stat-desc text-slate-500">Total réalisées</div>
+        </div>
+
+        <!-- Modules actifs -->
+        <div class="stat glass-effect rounded-2xl p-6">
+            <div class="stat-figure text-green-400">
+                <i class="fas fa-puzzle-piece text-3xl"></i>
+            </div>
+            <div class="stat-title text-slate-400">Modules</div>
+            <div id="active-modules" class="stat-value text-2xl text-green-400">0/0</div>
+            <div class="stat-desc text-slate-500">Actifs / Total</div>
+        </div>
+
+        <!-- Performance -->
+        <div class="stat glass-effect rounded-2xl p-6">
+            <div class="stat-figure text-amber-400">
+                <i class="fas fa-tachometer-alt text-3xl"></i>
+            </div>
+            <div class="stat-title text-slate-400">Performance</div>
+            <div id="system-performance" class="stat-value text-2xl text-amber-400">--ms</div>
+            <div class="stat-desc text-slate-500">Temps de réponse moyen</div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+        <!-- Graphique d'activité -->
+        <div class="glass-effect rounded-2xl p-6">
+            <h2 class="text-2xl font-bold mb-4 flex items-center">
+                <i class="fas fa-chart-area text-cyan-400 mr-3"></i>
+                Activité Système
+            </h2>
+            <div class="h-64">
+                <canvas id="activityChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Services en temps réel -->
+        <div class="glass-effect rounded-2xl p-6">
+            <h2 class="text-2xl font-bold mb-4 flex items-center">
+                <i class="fas fa-server text-green-400 mr-3"></i>
+                Services
+            </h2>
+            <div id="services-list" class="space-y-3">
+                <!-- Services dynamiques -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Actions rapides -->
+    <div class="glass-effect rounded-2xl p-6 mb-8">
+        <h2 class="text-2xl font-bold mb-4 flex items-center">
+            <i class="fas fa-lightning-bolt text-amber-400 mr-3"></i>
+            Actions Rapides
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <button onclick="quickInvestigation('dns')" class="btn btn-outline btn-lg h-24 flex-col glass-effect hover:bg-cyan-400/10">
+                <i class="fas fa-globe text-cyan-400 text-2xl mb-2"></i>
+                <span>Investigation DNS</span>
+            </button>
+
+            <button onclick="quickInvestigation('network')" class="btn btn-outline btn-lg h-24 flex-col glass-effect hover:bg-purple-400/10">
+                <i class="fas fa-network-wired text-purple-400 text-2xl mb-2"></i>
+                <span>Scan Réseau</span>
+            </button>
+
+            <a href="/investigations" class="btn btn-outline btn-lg h-24 flex-col glass-effect hover:bg-amber-400/10">
+                <i class="fas fa-history text-amber-400 text-2xl mb-2"></i>
+                <span>Historique</span>
+            </a>
+
+            <a href="/docs-ui" class="btn btn-outline btn-lg h-24 flex-col glass-effect hover:bg-green-400/10">
+                <i class="fas fa-book text-green-400 text-2xl mb-2"></i>
+                <span>Documentation</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Dernières investigations -->
+    <div class="glass-effect rounded-2xl p-6">
+        <h2 class="text-2xl font-bold mb-4 flex items-center justify-between">
+            <span>
+                <i class="fas fa-clock text-blue-400 mr-3"></i>
+                Activité Récente
+            </span>
+            <a href="/investigations" class="btn btn-sm btn-outline btn-primary">
+                Voir tout
+                <i class="fas fa-arrow-right ml-2"></i>
+            </a>
+        </h2>
+        <div id="recent-investigations" class="space-y-3">
+            <!-- Investigations récentes (dynamique) -->
+        </div>
+    </div>
+</div>
+
+<!-- Modal investigation rapide -->
+<dialog id="quick-investigation-modal" class="modal">
+    <div class="modal-box glass-effect">
+        <h3 class="font-bold text-lg mb-4">Investigation Rapide</h3>
+        <form id="quick-investigation-form">
+            <div class="form-control mb-4">
+                <label class="label">
+                    <span class="label-text">Cible à analyser</span>
+                </label>
+                <input type="text" id="quick-target" placeholder="Domaine, IP, ou identifiant..." class="input input-bordered" required>
+            </div>
+
+            <div class="form-control mb-4">
+                <label class="label">
+                    <span class="label-text">Type d'investigation</span>
+                </label>
+                <select id="quick-type" class="select select-bordered">
+                    <option value="dns">DNS Resolution</option>
+                    <option value="network">Network Scan</option>
+                    <option value="comprehensive">Analyse Complète</option>
+                </select>
+            </div>
+
+            <div class="modal-action">
+                <button type="button" class="btn" onclick="document.getElementById('quick-investigation-modal').close()">Annuler</button>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-search mr-2"></i>
+                    Lancer l'Investigation
+                </button>
+            </div>
+        </form>
+    </div>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let activityChart = null;
+
+    // Données d'exemple pour le graphique d'activité
+    const activityData = {
+        labels: [],
+        datasets: [{
+            label: 'Investigations',
+            data: [],
+            borderColor: 'rgb(0, 217, 255)',
+            backgroundColor: 'rgba(0, 217, 255, 0.1)',
+            tension: 0.4,
+            fill: true
+        }]
+    };
+
+    // Initialisation du graphique
+    function initActivityChart() {
+        const ctx = document.getElementById('activityChart').getContext('2d');
+
+        // Générer des données d'exemple pour les 24 dernières heures
+        const now = new Date();
+        for (let i = 23; i >= 0; i--) {
+            const hour = new Date(now.getTime() - i * 60 * 60 * 1000);
+            activityData.labels.push(hour.getHours() + 'h');
+            activityData.datasets[0].data.push(Math.floor(Math.random() * 10));
+        }
+
+        activityChart = new Chart(ctx, {
+            type: 'line',
+            data: activityData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.1)'
+                        },
+                        ticks: {
+                            color: 'rgba(255, 255, 255, 0.7)'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.1)'
+                        },
+                        ticks: {
+                            color: 'rgba(255, 255, 255, 0.7)'
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Charger les statistiques
+    async function loadDashboardStats() {
+        try {
+            const stats = await apiRequest('/api/stats/overview');
+
+            document.getElementById('total-investigations').textContent = stats.total_investigations;
+            document.getElementById('active-modules').textContent = `${stats.active_modules}/${stats.total_modules}`;
+
+            // Mettre à jour l'heure de dernière activité
+            if (stats.last_activity) {
+                document.getElementById('last-check').textContent = formatDateTime(stats.last_activity);
+            }
+        } catch (error) {
+            console.error('Erreur chargement stats:', error);
+        }
+    }
+
+    // Charger le statut des services
+    async function loadServices() {
+        try {
+            const status = await apiRequest('/api/system/status');
+            const servicesList = document.getElementById('services-list');
+
+            // Mettre à jour le statut principal
+            const statusValue = document.getElementById('system-status-value');
+            statusValue.textContent = status.status.toUpperCase();
+
+            const statusClasses = {
+                'healthy': 'text-green-400',
+                'degraded': 'text-yellow-400',
+                'error': 'text-red-400',
+                'offline': 'text-gray-400'
+            };
+
+            statusValue.className = `stat-value text-2xl ${statusClasses[status.status] || 'text-gray-400'}`;
+
+            // Afficher les services
+            servicesList.innerHTML = '';
+
+            Object.entries(status.services).forEach(([serviceName, serviceStatus]) => {
+                const serviceCard = document.createElement('div');
+                serviceCard.className = 'flex items-center justify-between p-3 bg-slate-800/50 rounded-lg';
+
+                const statusColor = serviceStatus === 'healthy' ? 'text-green-400' :
+                                  serviceStatus === 'degraded' ? 'text-yellow-400' : 'text-red-400';
+
+                serviceCard.innerHTML = `
+                    <div class="flex items-center">
+                        <div class="status-indicator ${serviceStatus === 'healthy' ? 'status-healthy' : 'status-error'}"></div>
+                        <span class="font-medium">${serviceName.toUpperCase()}</span>
+                    </div>
+                    <span class="${statusColor} text-sm font-semibold">${serviceStatus}</span>
+                `;
+
+                servicesList.appendChild(serviceCard);
+            });
+
+        } catch (error) {
+            console.error('Erreur chargement services:', error);
+            document.getElementById('system-status-value').textContent = 'ERREUR';
+            document.getElementById('system-status-value').className = 'stat-value text-2xl text-red-400';
+        }
+    }
+
+    // Charger les investigations récentes
+    async function loadRecentInvestigations() {
+        try {
+            const response = await apiRequest('/api/investigations/list');
+            const recentList = document.getElementById('recent-investigations');
+
+            const recent = response.investigations.slice(0, 5); // 5 plus récentes
+
+            if (recent.length === 0) {
+                recentList.innerHTML = `
+                    <div class="text-center py-8 text-slate-400">
+                        <i class="fas fa-search text-4xl mb-2 opacity-50"></i>
+                        <p>Aucune investigation récente</p>
+                        <p class="text-sm">Lancez votre première investigation ci-dessus</p>
+                    </div>
+                `;
+                return;
+            }
+
+            recentList.innerHTML = '';
+
+            recent.forEach(investigation => {
+                const item = document.createElement('div');
+                item.className = 'flex items-center justify-between p-3 bg-slate-800/30 rounded-lg hover:bg-slate-800/50 transition-colors';
+
+                const statusColor = {
+                    'completed': 'text-green-400',
+                    'running': 'text-blue-400',
+                    'failed': 'text-red-400'
+                }[investigation.status] || 'text-gray-400';
+
+                item.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <i class="fas fa-search text-cyan-400"></i>
+                        <div>
+                            <div class="font-medium">${investigation.target}</div>
+                            <div class="text-sm text-slate-400">${investigation.type} • par ${investigation.created_by}</div>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="${statusColor} text-sm font-semibold">${investigation.status}</div>
+                        <div class="text-xs text-slate-500">${formatDateTime(investigation.created_at)}</div>
+                    </div>
+                `;
+
+                recentList.appendChild(item);
+            });
+
+        } catch (error) {
+            console.error('Erreur chargement investigations récentes:', error);
+        }
+    }
+
+    // Investigation rapide
+    function quickInvestigation(type) {
+        const modal = document.getElementById('quick-investigation-modal');
+        const typeSelect = document.getElementById('quick-type');
+        typeSelect.value = type;
+        modal.showModal();
+    }
+
+    // Gérer la soumission de l'investigation rapide
+    document.getElementById('quick-investigation-form').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const target = document.getElementById('quick-target').value;
+        const type = document.getElementById('quick-type').value;
+
+        if (!target.trim()) {
+            showToast('Veuillez spécifier une cible', 'warning');
+            return;
+        }
+
+        try {
+            showToast('Lancement de l\'investigation...', 'info');
+
+            const modules = type === 'dns' ? ['dns'] :
+                          type === 'network' ? ['network'] :
+                          ['dns', 'network']; // comprehensive
+
+            const response = await apiRequest('/api/investigation/start', {
+                method: 'POST',
+                body: JSON.stringify({
+                    target: target,
+                    investigation_type: type,
+                    modules: modules
+                })
+            });
+
+            if (response.success) {
+                showToast(`Investigation lancée avec succès (ID: ${response.investigation_id})`, 'success');
+                document.getElementById('quick-investigation-modal').close();
+                document.getElementById('quick-investigation-form').reset();
+
+                // Recharger les statistiques et investigations récentes
+                loadDashboardStats();
+                loadRecentInvestigations();
+            } else {
+                showToast('Erreur lors du lancement de l\'investigation', 'error');
+            }
+
+        } catch (error) {
+            console.error('Erreur investigation rapide:', error);
+            showToast(`Erreur: ${error.message}`, 'error');
+        }
+    });
+
+    // Test de performance
+    async function measurePerformance() {
+        const start = performance.now();
+        try {
+            await apiRequest('/api/system/status');
+            const end = performance.now();
+            const responseTime = Math.round(end - start);
+            document.getElementById('system-performance').textContent = `${responseTime}ms`;
+        } catch (error) {
+            document.getElementById('system-performance').textContent = '--ms';
+        }
+    }
+
+    // Initialisation
+    document.addEventListener('DOMContentLoaded', async function() {
+        initActivityChart();
+        await loadDashboardStats();
+        await loadServices();
+        await loadRecentInvestigations();
+        await measurePerformance();
+
+        // Mise à jour automatique toutes les 30 secondes
+        setInterval(async () => {
+            await loadDashboardStats();
+            await loadServices();
+            await measurePerformance();
+        }, 30000);
+
+        // Mise à jour des investigations récentes toutes les 60 secondes
+        setInterval(loadRecentInvestigations, 60000);
+    });
+</script>
+{% endblock %}

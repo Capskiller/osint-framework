@@ -1,0 +1,7 @@
+# Dépendances spécifiques pour le serveur MCP
+# Note: MCP SDK en développement, utilisation des protocoles de base
+
+# Base framework déjà dans requirements-base.txt
+# Ajouts spécifiques pour MCP
+docker>=6.1.0
+asyncio-mqtt>=0.13.0

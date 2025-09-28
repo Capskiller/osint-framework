@@ -1,0 +1,24 @@
+# Dockerfile simplifié pour l'API Gateway OSINT
+FROM osint/base:latest
+
+# Métadonnées
+LABEL maintainer="OSINT Framework Team"
+LABEL description="API Gateway simplifié pour le Framework OSINT"
+
+# Copier le code
+COPY --chown=osint:osint core/ /app/core/
+COPY --chown=osint:osint services/gateway/ /app/services/gateway/
+
+# Installer les dépendances spécifiques à l'API Gateway
+RUN pip install --user --no-cache-dir \
+    fastapi[all]>=0.104.0 \
+    uvicorn[standard]>=0.24.0 \
+    redis[hiredis]>=5.0.0 \
+    asyncpg>=0.29.0
+
+# Port d'exposition
+EXPOSE 8080
+
+# Point d'entrée
+WORKDIR /app/services/gateway
+CMD ["python", "main_simple.py"]

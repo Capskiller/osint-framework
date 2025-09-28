@@ -1,0 +1,35 @@
+# Interface Web OSINT - Requirements
+# Installation : pip install -r requirements.txt
+
+# Framework web principal
+fastapi==0.117.1
+uvicorn[standard]==0.37.0
+
+# Base de données et cache
+asyncpg==0.30.0
+redis==6.4.0
+
+# HTTP et networking
+aiohttp==3.12.15
+
+# Validation et modèles
+pydantic==2.11.9
+python-multipart==0.0.20
+
+# Templates et rendu
+Jinja2==3.1.6
+
+# Développement et debugging (optionnel)
+# uvicorn[standard]  # Déjà inclus ci-dessus
+
+# Production (recommandé)
+gunicorn==23.0.0
+
+# Monitoring et logs (optionnel)
+# prometheus-client==0.21.0
+# structlog==24.4.0
+
+# Sécurité renforcée (optionnel)
+# cryptography==43.0.1
+# python-jose[cryptography]==3.3.0
+# passlib[bcrypt]==1.7.4

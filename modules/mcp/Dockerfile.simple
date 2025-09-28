@@ -1,0 +1,21 @@
+# Dockerfile simplifié pour le serveur MCP OSINT
+FROM osint/base:latest
+
+# Métadonnées
+LABEL maintainer="OSINT Framework Team"
+LABEL description="Serveur MCP simplifié pour le Framework OSINT"
+
+# Copier le code
+COPY --chown=osint:osint modules/mcp/ /app/modules/mcp/
+
+# Variables d'environnement
+ENV MCP_SERVER_NAME=osint-framework
+ENV MCP_SERVER_PORT=8081
+ENV PYTHONPATH=/app
+
+# Port d'exposition
+EXPOSE 8081
+
+# Point d'entrée
+WORKDIR /app/modules/mcp
+CMD ["python", "server_simple.py"]

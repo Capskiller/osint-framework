@@ -1,0 +1,622 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-6">
+    <!-- En-tête -->
+    <div class="mb-8">
+        <h1 class="text-4xl font-bold mb-2">
+            <i class="fas fa-folder text-amber-400 mr-3"></i>
+            Historique des Investigations
+        </h1>
+        <p class="text-slate-400 text-lg">Gestion et suivi de toutes vos investigations OSINT</p>
+    </div>
+
+    <!-- Statistiques rapides -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <div class="stat glass-effect rounded-2xl p-6">
+            <div class="stat-figure text-amber-400">
+                <i class="fas fa-search text-3xl"></i>
+            </div>
+            <div class="stat-title text-slate-400">Total</div>
+            <div id="total-count" class="stat-value text-2xl text-amber-400">0</div>
+            <div class="stat-desc text-slate-500">Investigations</div>
+        </div>
+
+        <div class="stat glass-effect rounded-2xl p-6">
+            <div class="stat-figure text-green-400">
+                <i class="fas fa-check-circle text-3xl"></i>
+            </div>
+            <div class="stat-title text-slate-400">Complétées</div>
+            <div id="completed-count" class="stat-value text-2xl text-green-400">0</div>
+            <div class="stat-desc text-slate-500">Terminées</div>
+        </div>
+
+        <div class="stat glass-effect rounded-2xl p-6">
+            <div class="stat-figure text-blue-400">
+                <i class="fas fa-clock text-3xl"></i>
+            </div>
+            <div class="stat-title text-slate-400">En cours</div>
+            <div id="running-count" class="stat-value text-2xl text-blue-400">0</div>
+            <div class="stat-desc text-slate-500">Actives</div>
+        </div>
+
+        <div class="stat glass-effect rounded-2xl p-6">
+            <div class="stat-figure text-red-400">
+                <i class="fas fa-exclamation-triangle text-3xl"></i>
+            </div>
+            <div class="stat-title text-slate-400">Échecs</div>
+            <div id="failed-count" class="stat-value text-2xl text-red-400">0</div>
+            <div class="stat-desc text-slate-500">Erreurs</div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        <!-- Filtres et recherche -->
+        <div class="lg:col-span-1">
+            <div class="glass-effect rounded-2xl p-6 sticky top-24">
+                <h2 class="text-xl font-bold mb-4 flex items-center">
+                    <i class="fas fa-filter text-blue-400 mr-3"></i>
+                    Filtres
+                </h2>
+
+                <!-- Recherche -->
+                <div class="form-control mb-4">
+                    <label class="label">
+                        <span class="label-text text-slate-300">
+                            <i class="fas fa-search mr-2"></i>Recherche
+                        </span>
+                    </label>
+                    <input
+                        type="text"
+                        id="search-input"
+                        placeholder="Rechercher par cible, type..."
+                        class="input input-bordered w-full"
+                        onkeyup="filterInvestigations()"
+                    >
+                </div>
+
+                <!-- Filtre par statut -->
+                <div class="form-control mb-4">
+                    <label class="label">
+                        <span class="label-text text-slate-300">
+                            <i class="fas fa-flag mr-2"></i>Statut
+                        </span>
+                    </label>
+                    <select id="status-filter" class="select select-bordered w-full" onchange="filterInvestigations()">
+                        <option value="">Tous les statuts</option>
+                        <option value="completed">Complétées</option>
+                        <option value="running">En cours</option>
+                        <option value="failed">Échecs</option>
+                        <option value="pending">En attente</option>
+                    </select>
+                </div>
+
+                <!-- Filtre par type -->
+                <div class="form-control mb-4">
+                    <label class="label">
+                        <span class="label-text text-slate-300">
+                            <i class="fas fa-cog mr-2"></i>Type
+                        </span>
+                    </label>
+                    <select id="type-filter" class="select select-bordered w-full" onchange="filterInvestigations()">
+                        <option value="">Tous les types</option>
+                        <option value="dns">DNS Resolution</option>
+                        <option value="network">Network Scan</option>
+                        <option value="comprehensive">Analyse Complète</option>
+                    </select>
+                </div>
+
+                <!-- Filtre par date -->
+                <div class="form-control mb-4">
+                    <label class="label">
+                        <span class="label-text text-slate-300">
+                            <i class="fas fa-calendar mr-2"></i>Période
+                        </span>
+                    </label>
+                    <select id="date-filter" class="select select-bordered w-full" onchange="filterInvestigations()">
+                        <option value="">Toutes les dates</option>
+                        <option value="today">Aujourd'hui</option>
+                        <option value="week">Cette semaine</option>
+                        <option value="month">Ce mois</option>
+                        <option value="year">Cette année</option>
+                    </select>
+                </div>
+
+                <!-- Actions rapides -->
+                <div class="space-y-2">
+                    <button onclick="clearFilters()" class="btn btn-outline btn-sm w-full">
+                        <i class="fas fa-times mr-2"></i>
+                        Effacer filtres
+                    </button>
+                    <button onclick="exportInvestigations()" class="btn btn-primary btn-sm w-full">
+                        <i class="fas fa-download mr-2"></i>
+                        Exporter CSV
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Liste des investigations -->
+        <div class="lg:col-span-3">
+            <div class="glass-effect rounded-2xl p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold flex items-center">
+                        <i class="fas fa-list text-purple-400 mr-3"></i>
+                        Investigations
+                    </h2>
+                    <div class="flex space-x-2">
+                        <button onclick="refreshInvestigations()" class="btn btn-ghost btn-sm">
+                            <i class="fas fa-sync-alt mr-2"></i>
+                            Actualiser
+                        </button>
+                        <a href="/investigate" class="btn btn-primary btn-sm">
+                            <i class="fas fa-plus mr-2"></i>
+                            Nouvelle Investigation
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Contrôles d'affichage -->
+                <div class="flex justify-between items-center mb-4">
+                    <div class="flex items-center space-x-4">
+                        <select id="items-per-page" class="select select-sm select-bordered" onchange="updatePagination()">
+                            <option value="10">10 par page</option>
+                            <option value="25" selected>25 par page</option>
+                            <option value="50">50 par page</option>
+                            <option value="100">100 par page</option>
+                        </select>
+                        <span id="results-info" class="text-slate-400 text-sm"></span>
+                    </div>
+
+                    <div class="btn-group">
+                        <button id="view-grid" onclick="setView('grid')" class="btn btn-sm btn-ghost">
+                            <i class="fas fa-th"></i>
+                        </button>
+                        <button id="view-list" onclick="setView('list')" class="btn btn-sm btn-active">
+                            <i class="fas fa-list"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Liste des investigations -->
+                <div id="investigations-container" class="space-y-4 min-h-96">
+                    <!-- Contenu dynamique -->
+                </div>
+
+                <!-- Pagination -->
+                <div class="flex justify-center mt-8">
+                    <div id="pagination" class="btn-group">
+                        <!-- Pagination dynamique -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de détails d'investigation -->
+<dialog id="investigation-modal" class="modal">
+    <div class="modal-box glass-effect max-w-4xl">
+        <h3 id="modal-title" class="font-bold text-lg mb-4"></h3>
+
+        <div id="modal-content" class="space-y-4">
+            <!-- Contenu dynamique -->
+        </div>
+
+        <div class="modal-action">
+            <button class="btn" onclick="document.getElementById('investigation-modal').close()">Fermer</button>
+            <button id="delete-btn" class="btn btn-error" onclick="deleteInvestigation()">
+                <i class="fas fa-trash mr-2"></i>
+                Supprimer
+            </button>
+        </div>
+    </div>
+</dialog>
+
+<!-- Modal de confirmation -->
+<dialog id="confirm-modal" class="modal">
+    <div class="modal-box glass-effect">
+        <h3 class="font-bold text-lg">Confirmer l'action</h3>
+        <p id="confirm-message" class="py-4"></p>
+        <div class="modal-action">
+            <button class="btn" onclick="document.getElementById('confirm-modal').close()">Annuler</button>
+            <button id="confirm-btn" class="btn btn-error">Confirmer</button>
+        </div>
+    </div>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let allInvestigations = [];
+    let filteredInvestigations = [];
+    let currentPage = 1;
+    let itemsPerPage = 25;
+    let currentView = 'list';
+    let currentInvestigationId = null;
+
+    // Charger les investigations
+    async function loadInvestigations() {
+        try {
+            const response = await apiRequest('/api/investigations/list');
+            allInvestigations = response.investigations || [];
+            filteredInvestigations = [...allInvestigations];
+
+            updateStatistics();
+            filterInvestigations();
+
+        } catch (error) {
+            console.error('Erreur chargement investigations:', error);
+            showToast('Erreur lors du chargement des investigations', 'error');
+        }
+    }
+
+    // Mettre à jour les statistiques
+    function updateStatistics() {
+        const stats = {
+            total: allInvestigations.length,
+            completed: allInvestigations.filter(inv => inv.status === 'completed').length,
+            running: allInvestigations.filter(inv => inv.status === 'running').length,
+            failed: allInvestigations.filter(inv => inv.status === 'failed').length
+        };
+
+        document.getElementById('total-count').textContent = stats.total;
+        document.getElementById('completed-count').textContent = stats.completed;
+        document.getElementById('running-count').textContent = stats.running;
+        document.getElementById('failed-count').textContent = stats.failed;
+    }
+
+    // Filtrer les investigations
+    function filterInvestigations() {
+        const searchTerm = document.getElementById('search-input').value.toLowerCase();
+        const statusFilter = document.getElementById('status-filter').value;
+        const typeFilter = document.getElementById('type-filter').value;
+        const dateFilter = document.getElementById('date-filter').value;
+
+        filteredInvestigations = allInvestigations.filter(investigation => {
+            // Filtre de recherche
+            const matchesSearch = !searchTerm ||
+                investigation.target.toLowerCase().includes(searchTerm) ||
+                investigation.type.toLowerCase().includes(searchTerm) ||
+                investigation.created_by.toLowerCase().includes(searchTerm);
+
+            // Filtre de statut
+            const matchesStatus = !statusFilter || investigation.status === statusFilter;
+
+            // Filtre de type
+            const matchesType = !typeFilter || investigation.type === typeFilter;
+
+            // Filtre de date
+            const matchesDate = !dateFilter || filterByDate(investigation.created_at, dateFilter);
+
+            return matchesSearch && matchesStatus && matchesType && matchesDate;
+        });
+
+        currentPage = 1;
+        displayInvestigations();
+        updatePagination();
+    }
+
+    // Filtrer par date
+    function filterByDate(dateString, filter) {
+        const date = new Date(dateString);
+        const now = new Date();
+
+        switch (filter) {
+            case 'today':
+                return date.toDateString() === now.toDateString();
+            case 'week':
+                const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+                return date >= weekAgo;
+            case 'month':
+                return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
+            case 'year':
+                return date.getFullYear() === now.getFullYear();
+            default:
+                return true;
+        }
+    }
+
+    // Afficher les investigations
+    function displayInvestigations() {
+        const container = document.getElementById('investigations-container');
+        const start = (currentPage - 1) * itemsPerPage;
+        const end = start + itemsPerPage;
+        const pageInvestigations = filteredInvestigations.slice(start, end);
+
+        if (pageInvestigations.length === 0) {
+            container.innerHTML = `
+                <div class="text-center py-12 text-slate-400">
+                    <i class="fas fa-search text-6xl mb-4 opacity-50"></i>
+                    <h3 class="text-xl font-semibold mb-2">Aucune investigation trouvée</h3>
+                    <p>Essayez de modifier vos critères de recherche ou créez une nouvelle investigation</p>
+                    <a href="/investigate" class="btn btn-primary mt-4">
+                        <i class="fas fa-plus mr-2"></i>
+                        Nouvelle Investigation
+                    </a>
+                </div>
+            `;
+            return;
+        }
+
+        if (currentView === 'list') {
+            displayListView(container, pageInvestigations);
+        } else {
+            displayGridView(container, pageInvestigations);
+        }
+
+        // Mettre à jour les informations de résultats
+        const totalResults = filteredInvestigations.length;
+        const showingStart = start + 1;
+        const showingEnd = Math.min(end, totalResults);
+        document.getElementById('results-info').textContent =
+            `Affichage ${showingStart}-${showingEnd} sur ${totalResults} résultats`;
+    }
+
+    // Vue en liste
+    function displayListView(container, investigations) {
+        container.innerHTML = investigations.map(investigation => {
+            const statusClass = {
+                'completed': 'text-green-400',
+                'running': 'text-blue-400',
+                'failed': 'text-red-400',
+                'pending': 'text-yellow-400'
+            }[investigation.status] || 'text-gray-400';
+
+            const statusIcon = {
+                'completed': 'fa-check-circle',
+                'running': 'fa-clock',
+                'failed': 'fa-exclamation-circle',
+                'pending': 'fa-hourglass-half'
+            }[investigation.status] || 'fa-question-circle';
+
+            return `
+                <div class="bg-slate-800/30 rounded-lg p-4 hover:bg-slate-800/50 transition-colors cursor-pointer"
+                     onclick="showInvestigationDetails('${investigation.id}')">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-4 flex-1">
+                            <div class="flex-shrink-0">
+                                <i class="fas ${statusIcon} ${statusClass} text-xl"></i>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center space-x-2 mb-1">
+                                    <h3 class="font-semibold text-white truncate">${investigation.target}</h3>
+                                    <span class="badge badge-primary badge-sm">${investigation.type}</span>
+                                </div>
+                                <p class="text-sm text-slate-400">
+                                    Créée par ${investigation.created_by} • ${formatDateTime(investigation.created_at)}
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="${statusClass} text-sm font-semibold">${investigation.status}</span>
+                            <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation(); showInvestigationDetails('${investigation.id}')">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    // Vue en grille
+    function displayGridView(container, investigations) {
+        container.innerHTML = `
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                ${investigations.map(investigation => {
+                    const statusClass = {
+                        'completed': 'text-green-400',
+                        'running': 'text-blue-400',
+                        'failed': 'text-red-400',
+                        'pending': 'text-yellow-400'
+                    }[investigation.status] || 'text-gray-400';
+
+                    return `
+                        <div class="bg-slate-800/30 rounded-lg p-6 hover:bg-slate-800/50 transition-colors cursor-pointer"
+                             onclick="showInvestigationDetails('${investigation.id}')">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="badge badge-primary">${investigation.type}</span>
+                                <span class="${statusClass} text-sm font-semibold">${investigation.status}</span>
+                            </div>
+                            <h3 class="font-semibold text-white mb-2 truncate">${investigation.target}</h3>
+                            <p class="text-xs text-slate-400 mb-3">
+                                ${investigation.created_by}<br>
+                                ${formatDateTime(investigation.created_at)}
+                            </p>
+                            <button class="btn btn-ghost btn-sm w-full">
+                                <i class="fas fa-eye mr-2"></i>
+                                Détails
+                            </button>
+                        </div>
+                    `;
+                }).join('')}
+            </div>
+        `;
+    }
+
+    // Afficher les détails d'une investigation
+    async function showInvestigationDetails(investigationId) {
+        try {
+            currentInvestigationId = investigationId;
+            const investigation = await apiRequest(`/api/investigation/${investigationId}`);
+
+            document.getElementById('modal-title').innerHTML = `
+                <i class="fas fa-search mr-2"></i>
+                Investigation: ${investigation.target}
+            `;
+
+            document.getElementById('modal-content').innerHTML = `
+                <div class="space-y-4">
+                    <!-- Informations générales -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <h4 class="font-semibold text-cyan-400 mb-2">Informations</h4>
+                            <div class="space-y-2 text-sm">
+                                <div><span class="text-slate-400">ID:</span> ${investigation.id}</div>
+                                <div><span class="text-slate-400">Cible:</span> ${investigation.target}</div>
+                                <div><span class="text-slate-400">Type:</span> ${investigation.type}</div>
+                                <div><span class="text-slate-400">Statut:</span>
+                                    <span class="badge badge-${investigation.status === 'completed' ? 'success' : investigation.status === 'failed' ? 'error' : 'info'}">${investigation.status}</span>
+                                </div>
+                                <div><span class="text-slate-400">Créé par:</span> ${investigation.created_by}</div>
+                                <div><span class="text-slate-400">Créé le:</span> ${formatDateTime(investigation.created_at)}</div>
+                                ${investigation.completed_at ? `<div><span class="text-slate-400">Terminé le:</span> ${formatDateTime(investigation.completed_at)}</div>` : ''}
+                            </div>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-cyan-400 mb-2">Modules utilisés</h4>
+                            <div class="space-y-1">
+                                ${investigation.modules ? investigation.modules.map(module => `
+                                    <span class="badge badge-outline">${module}</span>
+                                `).join(' ') : 'N/A'}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Résultats -->
+                    <div>
+                        <h4 class="font-semibold text-cyan-400 mb-2">Résultats</h4>
+                        <div class="bg-slate-900/50 rounded-lg p-4 max-h-96 overflow-auto">
+                            <pre class="text-sm text-slate-300">${JSON.stringify(investigation.results || {}, null, 2)}</pre>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('investigation-modal').showModal();
+
+        } catch (error) {
+            console.error('Erreur détails investigation:', error);
+            showToast('Erreur lors du chargement des détails', 'error');
+        }
+    }
+
+    // Supprimer une investigation
+    function deleteInvestigation() {
+        if (!currentInvestigationId) return;
+
+        document.getElementById('confirm-message').textContent =
+            'Êtes-vous sûr de vouloir supprimer cette investigation ? Cette action est irréversible.';
+
+        document.getElementById('confirm-btn').onclick = async function() {
+            try {
+                // TODO: Appel API pour supprimer
+                showToast('Investigation supprimée', 'success');
+                document.getElementById('confirm-modal').close();
+                document.getElementById('investigation-modal').close();
+                loadInvestigations();
+            } catch (error) {
+                showToast('Erreur lors de la suppression', 'error');
+            }
+        };
+
+        document.getElementById('confirm-modal').showModal();
+    }
+
+    // Mettre à jour la pagination
+    function updatePagination() {
+        itemsPerPage = parseInt(document.getElementById('items-per-page').value);
+        const totalPages = Math.ceil(filteredInvestigations.length / itemsPerPage);
+
+        const pagination = document.getElementById('pagination');
+        let paginationHTML = '';
+
+        if (totalPages > 1) {
+            // Bouton précédent
+            paginationHTML += `
+                <button class="btn btn-sm ${currentPage === 1 ? 'btn-disabled' : ''}"
+                        onclick="changePage(${currentPage - 1})">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+            `;
+
+            // Numéros de page
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === 1 || i === totalPages || (i >= currentPage - 2 && i <= currentPage + 2)) {
+                    paginationHTML += `
+                        <button class="btn btn-sm ${i === currentPage ? 'btn-active' : ''}"
+                                onclick="changePage(${i})">${i}</button>
+                    `;
+                } else if (i === currentPage - 3 || i === currentPage + 3) {
+                    paginationHTML += '<span class="px-2">...</span>';
+                }
+            }
+
+            // Bouton suivant
+            paginationHTML += `
+                <button class="btn btn-sm ${currentPage === totalPages ? 'btn-disabled' : ''}"
+                        onclick="changePage(${currentPage + 1})">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            `;
+        }
+
+        pagination.innerHTML = paginationHTML;
+        displayInvestigations();
+    }
+
+    // Changer de page
+    function changePage(page) {
+        const totalPages = Math.ceil(filteredInvestigations.length / itemsPerPage);
+        if (page >= 1 && page <= totalPages) {
+            currentPage = page;
+            updatePagination();
+        }
+    }
+
+    // Changer de vue
+    function setView(view) {
+        currentView = view;
+        document.getElementById('view-grid').classList.toggle('btn-active', view === 'grid');
+        document.getElementById('view-list').classList.toggle('btn-active', view === 'list');
+        displayInvestigations();
+    }
+
+    // Effacer les filtres
+    function clearFilters() {
+        document.getElementById('search-input').value = '';
+        document.getElementById('status-filter').value = '';
+        document.getElementById('type-filter').value = '';
+        document.getElementById('date-filter').value = '';
+        filterInvestigations();
+    }
+
+    // Actualiser les investigations
+    function refreshInvestigations() {
+        loadInvestigations();
+        showToast('Investigations actualisées', 'success');
+    }
+
+    // Exporter les investigations
+    function exportInvestigations() {
+        const csv = [
+            ['ID', 'Cible', 'Type', 'Statut', 'Créé par', 'Date de création', 'Date de completion'].join(','),
+            ...filteredInvestigations.map(inv => [
+                inv.id,
+                inv.target,
+                inv.type,
+                inv.status,
+                inv.created_by,
+                inv.created_at,
+                inv.completed_at || ''
+            ].map(field => `"${field}"`).join(','))
+        ].join('\n');
+
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `investigations_${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        window.URL.revokeObjectURL(url);
+
+        showToast('Export CSV généré', 'success');
+    }
+
+    // Initialisation
+    document.addEventListener('DOMContentLoaded', function() {
+        loadInvestigations();
+    });
+</script>
+{% endblock %}

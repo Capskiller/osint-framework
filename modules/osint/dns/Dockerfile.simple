@@ -1,0 +1,21 @@
+# Dockerfile simplifié pour le module DNS OSINT
+FROM osint/base:latest
+
+# Métadonnées
+LABEL maintainer="OSINT Framework Team"
+LABEL description="Module DNS simplifié pour le Framework OSINT"
+
+# Copier le code
+COPY --chown=osint:osint modules/osint/dns/ /app/modules/osint/dns/
+
+# Installer les dépendances DNS
+RUN pip install --user --no-cache-dir \
+    redis[hiredis]>=5.0.0
+
+# Variables d'environnement
+ENV MODULE_NAME=dns
+ENV PYTHONPATH=/app
+
+# Point d'entrée
+WORKDIR /app/modules/osint/dns
+CMD ["python", "main_simple.py"]

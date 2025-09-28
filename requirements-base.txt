@@ -1,0 +1,26 @@
+# Dépendances de base pour l'image Docker OSINT
+fastapi>=0.104.0
+fastmcp>=1.0.0
+uvicorn[standard]>=0.24.0
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
+
+# Communication réseau
+aiohttp>=3.9.0
+httpx>=0.25.0
+requests>=2.31.0
+websockets>=12.0
+
+# OSINT essentiels
+dnspython>=2.4.0
+python-whois>=0.8.0
+
+# Sécurité de base
+cryptography>=41.0.0
+python-dotenv>=1.0.0
+
+# Utilitaires
+orjson>=3.9.0
+python-dateutil>=2.8.0
+structlog>=23.2.0
+click>=8.1.0

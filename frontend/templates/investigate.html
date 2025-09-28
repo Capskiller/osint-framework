@@ -1,0 +1,606 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-6">
+    <!-- En-tête -->
+    <div class="mb-8">
+        <h1 class="text-4xl font-bold mb-2">
+            <i class="fas fa-search text-purple-400 mr-3"></i>
+            Nouvelle Investigation
+        </h1>
+        <p class="text-slate-400 text-lg">Lancez une investigation OSINT complète sur votre cible</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Formulaire d'investigation -->
+        <div class="lg:col-span-2">
+            <div class="glass-effect rounded-2xl p-6">
+                <h2 class="text-2xl font-bold mb-6 flex items-center">
+                    <i class="fas fa-crosshairs text-cyan-400 mr-3"></i>
+                    Configuration de l'Investigation
+                </h2>
+
+                <form id="investigation-form" class="space-y-6">
+                    <!-- Cible -->
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text text-lg font-semibold">
+                                <i class="fas fa-bullseye text-cyan-400 mr-2"></i>
+                                Cible de l'Investigation
+                            </span>
+                        </label>
+                        <input type="text" id="target" name="target" placeholder="exemple.com, 192.168.1.1, john.doe@example.com..."
+                               class="input input-bordered input-lg" required>
+                        <label class="label">
+                            <span class="label-text-alt">Domaines, adresses IP, emails, noms d'utilisateur...</span>
+                        </label>
+                    </div>
+
+                    <!-- Type d'investigation -->
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text text-lg font-semibold">
+                                <i class="fas fa-list text-purple-400 mr-2"></i>
+                                Type d'Investigation
+                            </span>
+                        </label>
+                        <select id="investigation-type" name="investigation_type" class="select select-bordered select-lg">
+                            <option value="quick">Investigation Rapide (5-10 min)</option>
+                            <option value="standard">Investigation Standard (15-30 min)</option>
+                            <option value="comprehensive">Investigation Complète (30-60 min)</option>
+                            <option value="custom">Personnalisée</option>
+                        </select>
+                        <label class="label">
+                            <span class="label-text-alt">Choisissez l'intensité de l'investigation</span>
+                        </label>
+                    </div>
+
+                    <!-- Modules OSINT -->
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text text-lg font-semibold">
+                                <i class="fas fa-puzzle-piece text-green-400 mr-2"></i>
+                                Modules OSINT
+                            </span>
+                        </label>
+                        <div id="modules-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
+                            <!-- Modules seront chargés dynamiquement -->
+                        </div>
+                    </div>
+
+                    <!-- Options avancées -->
+                    <div class="collapse collapse-arrow bg-slate-800/30 rounded-xl">
+                        <input type="checkbox" id="advanced-options-toggle">
+                        <div class="collapse-title text-lg font-medium">
+                            <i class="fas fa-cogs text-amber-400 mr-2"></i>
+                            Options Avancées
+                        </div>
+                        <div class="collapse-content">
+                            <div class="space-y-4 mt-4">
+                                <!-- Timeout -->
+                                <div class="form-control">
+                                    <label class="label">
+                                        <span class="label-text">Timeout (secondes)</span>
+                                    </label>
+                                    <input type="range" id="timeout" name="timeout" min="30" max="300" value="120"
+                                           class="range range-primary" step="30">
+                                    <div class="w-full flex justify-between text-xs px-2 mt-1">
+                                        <span>30s</span>
+                                        <span>2min</span>
+                                        <span>5min</span>
+                                    </div>
+                                </div>
+
+                                <!-- Profondeur -->
+                                <div class="form-control">
+                                    <label class="label">
+                                        <span class="label-text">Profondeur de recherche</span>
+                                    </label>
+                                    <select id="depth" name="depth" class="select select-bordered">
+                                        <option value="1">Surface (niveau 1)</option>
+                                        <option value="2" selected>Standard (niveau 2)</option>
+                                        <option value="3">Profonde (niveau 3)</option>
+                                        <option value="4">Exhaustive (niveau 4)</option>
+                                    </select>
+                                </div>
+
+                                <!-- Sauvegarde des résultats -->
+                                <div class="form-control">
+                                    <label class="cursor-pointer label">
+                                        <span class="label-text">Sauvegarder les résultats</span>
+                                        <input type="checkbox" id="save-results" name="save_results" checked class="checkbox checkbox-primary">
+                                    </label>
+                                </div>
+
+                                <!-- Notifications -->
+                                <div class="form-control">
+                                    <label class="cursor-pointer label">
+                                        <span class="label-text">Notifications en temps réel</span>
+                                        <input type="checkbox" id="notifications" name="notifications" checked class="checkbox checkbox-primary">
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Boutons d'action -->
+                    <div class="flex flex-col sm:flex-row gap-4 pt-6">
+                        <button type="submit" class="btn btn-primary btn-lg flex-1" id="start-investigation-btn">
+                            <i class="fas fa-rocket mr-2"></i>
+                            Lancer l'Investigation
+                        </button>
+                        <button type="button" class="btn btn-outline btn-lg" onclick="resetForm()">
+                            <i class="fas fa-undo mr-2"></i>
+                            Réinitialiser
+                        </button>
+                        <button type="button" class="btn btn-ghost btn-lg" onclick="saveTemplate()">
+                            <i class="fas fa-save mr-2"></i>
+                            Sauvegarder le Modèle
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Panneau d'aide et prévisualisation -->
+        <div class="space-y-6">
+            <!-- Prévisualisation -->
+            <div class="glass-effect rounded-2xl p-6">
+                <h3 class="text-xl font-bold mb-4 flex items-center">
+                    <i class="fas fa-eye text-blue-400 mr-2"></i>
+                    Prévisualisation
+                </h3>
+                <div id="investigation-preview" class="space-y-3">
+                    <div class="text-sm text-slate-400">
+                        Configurez votre investigation pour voir un aperçu
+                    </div>
+                </div>
+            </div>
+
+            <!-- Conseils et aide -->
+            <div class="glass-effect rounded-2xl p-6">
+                <h3 class="text-xl font-bold mb-4 flex items-center">
+                    <i class="fas fa-lightbulb text-amber-400 mr-2"></i>
+                    Conseils OSINT
+                </h3>
+                <div class="space-y-4 text-sm">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i>
+                        <div>
+                            <h4 class="font-semibold">Types de cibles</h4>
+                            <p>Domaines: example.com<br>
+                               IP: 192.168.1.1<br>
+                               Email: user@domain.com<br>
+                               Username: @username</p>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <div>
+                            <h4 class="font-semibold">Éthique OSINT</h4>
+                            <p>Respectez la vie privée et les lois en vigueur. N'utilisez que des sources publiques.</p>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-success">
+                        <i class="fas fa-check-circle"></i>
+                        <div>
+                            <h4 class="font-semibold">Bonnes pratiques</h4>
+                            <p>Documentez vos sources, vérifiez les informations, utilisez plusieurs modules.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Templates rapides -->
+            <div class="glass-effect rounded-2xl p-6">
+                <h3 class="text-xl font-bold mb-4 flex items-center">
+                    <i class="fas fa-magic text-purple-400 mr-2"></i>
+                    Templates Rapides
+                </h3>
+                <div class="space-y-2">
+                    <button onclick="loadTemplate('domain')" class="btn btn-outline btn-sm w-full justify-start">
+                        <i class="fas fa-globe mr-2"></i>
+                        Investigation Domaine
+                    </button>
+                    <button onclick="loadTemplate('ip')" class="btn btn-outline btn-sm w-full justify-start">
+                        <i class="fas fa-network-wired mr-2"></i>
+                        Analyse IP
+                    </button>
+                    <button onclick="loadTemplate('email')" class="btn btn-outline btn-sm w-full justify-start">
+                        <i class="fas fa-envelope mr-2"></i>
+                        Recherche Email
+                    </button>
+                    <button onclick="loadTemplate('social')" class="btn btn-outline btn-sm w-full justify-start">
+                        <i class="fas fa-users mr-2"></i>
+                        Profil Social
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de progression -->
+<dialog id="investigation-progress-modal" class="modal">
+    <div class="modal-box glass-effect max-w-2xl">
+        <h3 class="font-bold text-lg mb-4">
+            <i class="fas fa-cog fa-spin text-cyan-400 mr-2"></i>
+            Investigation en Cours
+        </h3>
+
+        <div class="space-y-4">
+            <div class="text-center">
+                <div class="radial-progress text-primary" style="--value:0" id="overall-progress">0%</div>
+                <p class="mt-2 text-slate-400">Progression générale</p>
+            </div>
+
+            <div id="modules-progress" class="space-y-3">
+                <!-- Progression des modules -->
+            </div>
+
+            <div class="bg-slate-800/50 rounded-lg p-4 max-h-40 overflow-y-auto">
+                <h4 class="font-semibold mb-2">Logs en temps réel:</h4>
+                <div id="investigation-logs" class="text-sm font-mono space-y-1">
+                    <!-- Logs -->
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-action">
+            <button class="btn btn-error" onclick="cancelInvestigation()">
+                <i class="fas fa-stop mr-2"></i>
+                Annuler
+            </button>
+        </div>
+    </div>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let availableModules = [];
+    let currentInvestigationId = null;
+
+    // Charger les modules disponibles
+    async function loadModules() {
+        try {
+            const response = await apiRequest('/api/modules/list');
+            availableModules = response.modules;
+            renderModulesGrid();
+        } catch (error) {
+            console.error('Erreur chargement modules:', error);
+            showToast('Erreur lors du chargement des modules', 'error');
+        }
+    }
+
+    // Afficher la grille des modules
+    function renderModulesGrid() {
+        const grid = document.getElementById('modules-grid');
+        grid.innerHTML = '';
+
+        availableModules.forEach(module => {
+            const moduleCard = document.createElement('div');
+            moduleCard.className = `module-card glass-effect rounded-lg p-4 cursor-pointer transition-all ${
+                module.status === 'active' ? 'hover:bg-slate-700/50' : 'opacity-50'
+            }`;
+
+            const isDisabled = module.status !== 'active';
+
+            moduleCard.innerHTML = `
+                <label class="cursor-pointer">
+                    <input type="checkbox" name="modules" value="${module.id}"
+                           class="checkbox checkbox-primary checkbox-sm mr-3"
+                           ${isDisabled ? 'disabled' : ''}
+                           onchange="updatePreview()">
+                    <div class="inline-block">
+                        <div class="font-semibold flex items-center">
+                            ${module.name}
+                            ${module.status === 'active' ?
+                                '<span class="badge badge-success badge-xs ml-2">Actif</span>' :
+                                '<span class="badge badge-error badge-xs ml-2">Inactif</span>'
+                            }
+                        </div>
+                        <div class="text-sm text-slate-400 mt-1">${module.description}</div>
+                        <div class="text-xs text-slate-500 mt-2">
+                            ${module.capabilities.join(', ')}
+                        </div>
+                    </div>
+                </label>
+            `;
+
+            grid.appendChild(moduleCard);
+        });
+    }
+
+    // Mettre à jour la prévisualisation
+    function updatePreview() {
+        const target = document.getElementById('target').value;
+        const type = document.getElementById('investigation-type').value;
+        const selectedModules = Array.from(document.querySelectorAll('input[name="modules"]:checked'))
+                                    .map(cb => cb.value);
+        const timeout = document.getElementById('timeout').value;
+        const depth = document.getElementById('depth').value;
+
+        const preview = document.getElementById('investigation-preview');
+
+        if (!target && selectedModules.length === 0) {
+            preview.innerHTML = '<div class="text-sm text-slate-400">Configurez votre investigation pour voir un aperçu</div>';
+            return;
+        }
+
+        const typeLabels = {
+            'quick': 'Rapide',
+            'standard': 'Standard',
+            'comprehensive': 'Complète',
+            'custom': 'Personnalisée'
+        };
+
+        const estimatedTime = {
+            'quick': '5-10 minutes',
+            'standard': '15-30 minutes',
+            'comprehensive': '30-60 minutes',
+            'custom': `~${Math.ceil(selectedModules.length * 5)} minutes`
+        };
+
+        preview.innerHTML = `
+            <div class="space-y-2">
+                <div class="flex justify-between">
+                    <span class="text-slate-400">Cible:</span>
+                    <span class="font-semibold text-cyan-400">${target || 'Non définie'}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-400">Type:</span>
+                    <span class="font-semibold">${typeLabels[type]}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-400">Modules:</span>
+                    <span class="font-semibold text-green-400">${selectedModules.length}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-400">Durée estimée:</span>
+                    <span class="font-semibold text-amber-400">${estimatedTime[type]}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-400">Profondeur:</span>
+                    <span class="font-semibold">Niveau ${depth}</span>
+                </div>
+            </div>
+        `;
+    }
+
+    // Charger un template prédéfini
+    function loadTemplate(templateType) {
+        const templates = {
+            'domain': {
+                type: 'standard',
+                modules: ['dns', 'whois'],
+                depth: '2'
+            },
+            'ip': {
+                type: 'standard',
+                modules: ['dns', 'network'],
+                depth: '2'
+            },
+            'email': {
+                type: 'comprehensive',
+                modules: ['dns', 'whois'],
+                depth: '3'
+            },
+            'social': {
+                type: 'comprehensive',
+                modules: ['github'],
+                depth: '3'
+            }
+        };
+
+        const template = templates[templateType];
+        if (!template) return;
+
+        document.getElementById('investigation-type').value = template.type;
+        document.getElementById('depth').value = template.depth;
+
+        // Décocher tous les modules
+        document.querySelectorAll('input[name="modules"]').forEach(cb => cb.checked = false);
+
+        // Cocher les modules du template
+        template.modules.forEach(moduleId => {
+            const checkbox = document.querySelector(`input[name="modules"][value="${moduleId}"]`);
+            if (checkbox) checkbox.checked = true;
+        });
+
+        updatePreview();
+        showToast(`Template "${templateType}" chargé`, 'success');
+    }
+
+    // Réinitialiser le formulaire
+    function resetForm() {
+        document.getElementById('investigation-form').reset();
+        document.querySelectorAll('input[name="modules"]').forEach(cb => cb.checked = false);
+        updatePreview();
+        showToast('Formulaire réinitialisé', 'info');
+    }
+
+    // Sauvegarder un template
+    function saveTemplate() {
+        // Fonctionnalité future
+        showToast('Fonctionnalité de sauvegarde en développement', 'info');
+    }
+
+    // Gérer la soumission du formulaire
+    document.getElementById('investigation-form').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const formData = new FormData(e.target);
+        const target = formData.get('target');
+        const investigationType = formData.get('investigation_type');
+        const selectedModules = Array.from(document.querySelectorAll('input[name="modules"]:checked'))
+                                    .map(cb => cb.value);
+
+        if (!target.trim()) {
+            showToast('Veuillez spécifier une cible', 'warning');
+            return;
+        }
+
+        if (selectedModules.length === 0) {
+            showToast('Veuillez sélectionner au moins un module', 'warning');
+            return;
+        }
+
+        try {
+            // Afficher le modal de progression
+            const progressModal = document.getElementById('investigation-progress-modal');
+            progressModal.showModal();
+
+            // Initialiser la progression
+            initializeProgressModal(selectedModules);
+
+            // Lancer l'investigation
+            const response = await apiRequest('/api/investigation/start', {
+                method: 'POST',
+                body: JSON.stringify({
+                    target: target.trim(),
+                    investigation_type: investigationType,
+                    modules: selectedModules
+                })
+            });
+
+            if (response.success) {
+                currentInvestigationId = response.investigation_id;
+
+                // Simuler la progression
+                await simulateInvestigationProgress(selectedModules);
+
+                showToast('Investigation terminée avec succès!', 'success');
+
+                // Rediriger vers les résultats après un délai
+                setTimeout(() => {
+                    window.location.href = `/investigations`;
+                }, 2000);
+
+            } else {
+                throw new Error('Échec du lancement de l\'investigation');
+            }
+
+        } catch (error) {
+            console.error('Erreur investigation:', error);
+            showToast(`Erreur: ${error.message}`, 'error');
+            document.getElementById('investigation-progress-modal').close();
+        }
+    });
+
+    // Initialiser le modal de progression
+    function initializeProgressModal(modules) {
+        const progressDiv = document.getElementById('modules-progress');
+        const logsDiv = document.getElementById('investigation-logs');
+
+        // Réinitialiser
+        progressDiv.innerHTML = '';
+        logsDiv.innerHTML = '';
+        document.getElementById('overall-progress').style.setProperty('--value', '0');
+
+        // Créer les barres de progression pour chaque module
+        modules.forEach(moduleId => {
+            const module = availableModules.find(m => m.id === moduleId);
+            if (!module) return;
+
+            const moduleDiv = document.createElement('div');
+            moduleDiv.className = 'flex items-center justify-between p-2 bg-slate-800/30 rounded';
+            moduleDiv.innerHTML = `
+                <span class="text-sm">${module.name}</span>
+                <div class="flex items-center space-x-2">
+                    <progress id="progress-${moduleId}" class="progress progress-primary w-20" value="0" max="100"></progress>
+                    <span id="status-${moduleId}" class="text-xs text-slate-400">En attente</span>
+                </div>
+            `;
+            progressDiv.appendChild(moduleDiv);
+        });
+
+        addLog('Investigation initialisée');
+    }
+
+    // Simuler la progression de l'investigation
+    async function simulateInvestigationProgress(modules) {
+        const totalSteps = modules.length * 4; // 4 étapes par module
+        let completedSteps = 0;
+
+        for (const moduleId of modules) {
+            const module = availableModules.find(m => m.id === moduleId);
+            if (!module) continue;
+
+            addLog(`Démarrage du module ${module.name}...`);
+            document.getElementById(`status-${moduleId}`).textContent = 'Démarrage';
+
+            // Simulation des étapes
+            const steps = ['Initialisation', 'Collecte', 'Analyse', 'Finalisation'];
+
+            for (let i = 0; i < steps.length; i++) {
+                await new Promise(resolve => setTimeout(resolve, 1000 + Math.random() * 2000));
+
+                const progress = ((i + 1) / steps.length) * 100;
+                document.getElementById(`progress-${moduleId}`).value = progress;
+                document.getElementById(`status-${moduleId}`).textContent = steps[i];
+
+                addLog(`${module.name}: ${steps[i]} (${Math.round(progress)}%)`);
+
+                completedSteps++;
+                const overallProgress = (completedSteps / totalSteps) * 100;
+                document.getElementById('overall-progress').style.setProperty('--value', Math.round(overallProgress));
+                document.getElementById('overall-progress').textContent = `${Math.round(overallProgress)}%`;
+            }
+
+            document.getElementById(`status-${moduleId}`).textContent = 'Terminé';
+            document.getElementById(`status-${moduleId}`).className = 'text-xs text-green-400';
+            addLog(`Module ${module.name} terminé avec succès`);
+        }
+
+        addLog('Investigation terminée!');
+    }
+
+    // Ajouter un log
+    function addLog(message) {
+        const logsDiv = document.getElementById('investigation-logs');
+        const logEntry = document.createElement('div');
+        logEntry.className = 'text-slate-300';
+        logEntry.innerHTML = `<span class="text-slate-500">[${new Date().toLocaleTimeString()}]</span> ${message}`;
+        logsDiv.appendChild(logEntry);
+        logsDiv.scrollTop = logsDiv.scrollHeight;
+    }
+
+    // Annuler l'investigation
+    function cancelInvestigation() {
+        if (currentInvestigationId) {
+            // API call pour annuler (à implémenter)
+            showToast('Investigation annulée', 'warning');
+        }
+        document.getElementById('investigation-progress-modal').close();
+        currentInvestigationId = null;
+    }
+
+    // Mise à jour du timeout display
+    document.getElementById('timeout').addEventListener('input', function(e) {
+        const value = e.target.value;
+        const minutes = Math.floor(value / 60);
+        const seconds = value % 60;
+        const display = minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
+
+        // Trouver le label et le mettre à jour
+        const labels = e.target.parentElement.querySelectorAll('.text-xs span');
+        if (labels.length >= 2) {
+            labels[1].textContent = display;
+        }
+    });
+
+    // Initialisation
+    document.addEventListener('DOMContentLoaded', async function() {
+        await loadModules();
+        updatePreview();
+
+        // Event listeners pour la prévisualisation en temps réel
+        document.getElementById('target').addEventListener('input', updatePreview);
+        document.getElementById('investigation-type').addEventListener('change', updatePreview);
+        document.getElementById('depth').addEventListener('change', updatePreview);
+    });
+</script>
+{% endblock %}

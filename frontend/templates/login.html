@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+
+    <!-- CSS Framework et icônes -->
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@4.6.0/dist/full.min.css" rel="stylesheet" type="text/css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <style>
+        :root {
+            --primary-color: #00d9ff;
+            --secondary-color: #7c3aed;
+            --accent-color: #f59e0b;
+            --dark-bg: #0f172a;
+            --darker-bg: #020617;
+        }
+
+        .osint-gradient {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        }
+
+        .glass-effect {
+            backdrop-filter: blur(16px);
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .login-bg {
+            background: linear-gradient(45deg, #020617 0%, #0f172a 50%, #1e293b 100%);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .cyber-grid {
+            background-image:
+                linear-gradient(rgba(0, 217, 255, 0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 217, 255, 0.1) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        .floating-element {
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+    </style>
+</head>
+<body class="login-bg cyber-grid min-h-screen flex items-center justify-center relative overflow-hidden">
+
+    <!-- Éléments décoratifs flottants -->
+    <div class="absolute inset-0 pointer-events-none">
+        <div class="floating-element absolute top-20 left-10 w-2 h-2 bg-cyan-400 rounded-full opacity-60"></div>
+        <div class="floating-element absolute top-40 right-20 w-1 h-1 bg-purple-400 rounded-full opacity-80" style="animation-delay: -2s;"></div>
+        <div class="floating-element absolute bottom-40 left-1/4 w-1.5 h-1.5 bg-amber-400 rounded-full opacity-70" style="animation-delay: -4s;"></div>
+        <div class="floating-element absolute bottom-20 right-10 w-2 h-2 bg-green-400 rounded-full opacity-50" style="animation-delay: -1s;"></div>
+    </div>
+
+    <!-- Container principal -->
+    <div class="container mx-auto px-4 relative z-10">
+        <div class="max-w-md mx-auto">
+
+            <!-- Logo et titre -->
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-20 h-20 rounded-full glass-effect mb-4">
+                    <i class="fas fa-shield-alt text-3xl text-cyan-400"></i>
+                </div>
+                <h1 class="text-4xl font-bold mb-2">
+                    <span class="osint-gradient bg-clip-text text-transparent">OSINT Framework</span>
+                </h1>
+                <p class="text-slate-400 text-lg">Plateforme d'intelligence open source</p>
+            </div>
+
+            <!-- Formulaire de connexion -->
+            <div class="glass-effect rounded-2xl p-8 shadow-2xl">
+                <h2 class="text-2xl font-bold text-center mb-6 text-white">
+                    <i class="fas fa-sign-in-alt text-cyan-400 mr-3"></i>
+                    Connexion
+                </h2>
+
+                <form id="login-form" class="space-y-6">
+                    <!-- Nom d'utilisateur -->
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text text-slate-300">
+                                <i class="fas fa-user mr-2 text-cyan-400"></i>
+                                Nom d'utilisateur
+                            </span>
+                        </label>
+                        <input
+                            type="text"
+                            name="username"
+                            id="username"
+                            placeholder="Entrez votre nom d'utilisateur"
+                            class="input input-bordered w-full glass-effect text-white"
+                            required
+                        >
+                    </div>
+
+                    <!-- Mot de passe -->
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text text-slate-300">
+                                <i class="fas fa-lock mr-2 text-cyan-400"></i>
+                                Mot de passe
+                            </span>
+                        </label>
+                        <input
+                            type="password"
+                            name="password"
+                            id="password"
+                            placeholder="Entrez votre mot de passe"
+                            class="input input-bordered w-full glass-effect text-white"
+                            required
+                        >
+                    </div>
+
+                    <!-- Options -->
+                    <div class="flex items-center justify-between">
+                        <label class="label cursor-pointer">
+                            <input type="checkbox" class="checkbox checkbox-primary checkbox-sm mr-2">
+                            <span class="label-text text-slate-400">Se souvenir de moi</span>
+                        </label>
+                        <a href="#" class="link link-primary text-sm">Mot de passe oublié ?</a>
+                    </div>
+
+                    <!-- Bouton de connexion -->
+                    <button type="submit" class="btn btn-primary w-full osint-gradient border-0 text-white font-semibold">
+                        <i class="fas fa-sign-in-alt mr-2"></i>
+                        Se connecter
+                    </button>
+                </form>
+
+                <!-- Divider -->
+                <div class="divider text-slate-500">ou</div>
+
+                <!-- Connexion demo -->
+                <div class="space-y-3">
+                    <p class="text-center text-slate-400 text-sm">Comptes de démonstration :</p>
+                    <div class="flex flex-wrap gap-2 justify-center">
+                        <button onclick="quickLogin('admin', 'osint2024')" class="btn btn-sm btn-outline btn-info">
+                            <i class="fas fa-crown mr-1"></i>Admin
+                        </button>
+                        <button onclick="quickLogin('analyst', 'analyst123')" class="btn btn-sm btn-outline btn-warning">
+                            <i class="fas fa-search mr-1"></i>Analyste
+                        </button>
+                        <button onclick="quickLogin('demo', 'demo')" class="btn btn-sm btn-outline btn-success">
+                            <i class="fas fa-user mr-1"></i>Démo
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Informations système -->
+            <div class="mt-8 text-center text-slate-500 text-sm">
+                <p>
+                    <i class="fas fa-info-circle mr-1"></i>
+                    Système sécurisé - Accès autorisé uniquement
+                </p>
+                <p class="mt-2">
+                    Version 1.0.0 •
+                    <span id="current-time"></span>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        // Mise à jour de l'heure
+        function updateTime() {
+            const now = new Date();
+            document.getElementById('current-time').textContent = now.toLocaleString('fr-FR');
+        }
+        updateTime();
+        setInterval(updateTime, 1000);
+
+        // Gestion du formulaire de connexion
+        document.getElementById('login-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            if (!username || !password) {
+                showNotification('Veuillez remplir tous les champs', 'error');
+                return;
+            }
+
+            try {
+                const formData = new FormData();
+                formData.append('username', username);
+                formData.append('password', password);
+
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showNotification(`Connexion réussie ! Bienvenue ${data.username}`, 'success');
+                    localStorage.setItem('osint_token', data.token);
+
+                    // Redirection après un court délai
+                    setTimeout(() => {
+                        window.location.href = '/';
+                    }, 1500);
+                } else {
+                    showNotification('Identifiants invalides', 'error');
+                }
+            } catch (error) {
+                console.error('Erreur de connexion:', error);
+                showNotification('Erreur de connexion au serveur', 'error');
+            }
+        });
+
+        // Connexion rapide pour la démo
+        function quickLogin(username, password) {
+            document.getElementById('username').value = username;
+            document.getElementById('password').value = password;
+            document.getElementById('login-form').dispatchEvent(new Event('submit'));
+        }
+
+        // Système de notifications
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `alert alert-${type} fixed top-4 right-4 z-50 max-w-sm`;
+
+            const icon = {
+                'success': 'fa-check-circle',
+                'error': 'fa-exclamation-circle',
+                'warning': 'fa-exclamation-triangle',
+                'info': 'fa-info-circle'
+            }[type] || 'fa-info-circle';
+
+            notification.innerHTML = `
+                <i class="fas ${icon}"></i>
+                <span>${message}</span>
+                <button class="btn btn-sm btn-ghost" onclick="this.parentElement.remove()">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+
+            document.body.appendChild(notification);
+
+            // Auto-suppression
+            setTimeout(() => {
+                if (notification.parentElement) {
+                    notification.remove();
+                }
+            }, 5000);
+        }
+
+        // Vérifier si l'utilisateur est déjà connecté
+        if (localStorage.getItem('osint_token')) {
+            window.location.href = '/';
+        }
+    </script>
+</body>
+</html>

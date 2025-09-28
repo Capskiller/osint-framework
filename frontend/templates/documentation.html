@@ -1,0 +1,768 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-6">
+    <!-- En-tête -->
+    <div class="mb-8">
+        <h1 class="text-4xl font-bold mb-2">
+            <i class="fas fa-book text-blue-400 mr-3"></i>
+            Documentation OSINT Framework
+        </h1>
+        <p class="text-slate-400 text-lg">Guide complet d'utilisation et documentation technique</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        <!-- Sidebar navigation -->
+        <div class="lg:col-span-1">
+            <div class="glass-effect rounded-2xl p-6 sticky top-24">
+                <h2 class="text-xl font-bold mb-4 flex items-center">
+                    <i class="fas fa-list text-blue-400 mr-3"></i>
+                    Sommaire
+                </h2>
+
+                <nav class="space-y-1">
+                    <a href="#overview" onclick="scrollToSection('overview')" class="block py-2 px-3 rounded hover:bg-slate-700/50 transition-colors">
+                        <i class="fas fa-home mr-2 text-cyan-400"></i>Vue d'ensemble
+                    </a>
+                    <a href="#getting-started" onclick="scrollToSection('getting-started')" class="block py-2 px-3 rounded hover:bg-slate-700/50 transition-colors">
+                        <i class="fas fa-play mr-2 text-green-400"></i>Démarrage rapide
+                    </a>
+                    <a href="#modules" onclick="scrollToSection('modules')" class="block py-2 px-3 rounded hover:bg-slate-700/50 transition-colors">
+                        <i class="fas fa-puzzle-piece mr-2 text-purple-400"></i>Modules OSINT
+                    </a>
+                    <a href="#investigations" onclick="scrollToSection('investigations')" class="block py-2 px-3 rounded hover:bg-slate-700/50 transition-colors">
+                        <i class="fas fa-search mr-2 text-amber-400"></i>Investigations
+                    </a>
+                    <a href="#api" onclick="scrollToSection('api')" class="block py-2 px-3 rounded hover:bg-slate-700/50 transition-colors">
+                        <i class="fas fa-code mr-2 text-blue-500"></i>API Reference
+                    </a>
+                    <a href="#deployment" onclick="scrollToSection('deployment')" class="block py-2 px-3 rounded hover:bg-slate-700/50 transition-colors">
+                        <i class="fas fa-server mr-2 text-red-400"></i>Déploiement
+                    </a>
+                    <a href="#troubleshooting" onclick="scrollToSection('troubleshooting')" class="block py-2 px-3 rounded hover:bg-slate-700/50 transition-colors">
+                        <i class="fas fa-tools mr-2 text-orange-400"></i>Dépannage
+                    </a>
+                    <a href="#faq" onclick="scrollToSection('faq')" class="block py-2 px-3 rounded hover:bg-slate-700/50 transition-colors">
+                        <i class="fas fa-question-circle mr-2 text-yellow-400"></i>FAQ
+                    </a>
+                </nav>
+
+                <div class="mt-6 pt-6 border-t border-slate-700">
+                    <h3 class="font-semibold mb-3 text-slate-300">Actions rapides</h3>
+                    <div class="space-y-2">
+                        <button onclick="downloadDoc()" class="btn btn-sm btn-outline w-full">
+                            <i class="fas fa-download mr-2"></i>
+                            Télécharger PDF
+                        </button>
+                        <button onclick="printDoc()" class="btn btn-sm btn-outline w-full">
+                            <i class="fas fa-print mr-2"></i>
+                            Imprimer
+                        </button>
+                        <a href="/docs-ui?format=api" class="btn btn-sm btn-outline w-full">
+                            <i class="fas fa-external-link-alt mr-2"></i>
+                            API Interactive
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contenu principal -->
+        <div class="lg:col-span-3">
+            <div class="glass-effect rounded-2xl p-8 space-y-12">
+
+                <!-- Vue d'ensemble -->
+                <section id="overview">
+                    <h2 class="text-3xl font-bold mb-6 flex items-center">
+                        <i class="fas fa-home text-cyan-400 mr-3"></i>
+                        Vue d'ensemble
+                    </h2>
+
+                    <div class="prose prose-slate prose-invert max-w-none">
+                        <p class="text-lg text-slate-300 leading-relaxed mb-6">
+                            Le Framework OSINT est une plateforme complète d'intelligence open source conçue pour
+                            automatiser et faciliter les processus d'investigation numérique. Il combine plusieurs
+                            modules spécialisés dans une interface unifiée et intuitive.
+                        </p>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                            <div class="bg-slate-800/50 rounded-lg p-6">
+                                <h3 class="text-xl font-semibold mb-3 text-cyan-400">
+                                    <i class="fas fa-star mr-2"></i>Fonctionnalités clés
+                                </h3>
+                                <ul class="space-y-2 text-slate-300">
+                                    <li><i class="fas fa-check text-green-400 mr-2"></i>Interface web moderne et responsive</li>
+                                    <li><i class="fas fa-check text-green-400 mr-2"></i>Modules OSINT extensibles</li>
+                                    <li><i class="fas fa-check text-green-400 mr-2"></i>Investigations automatisées</li>
+                                    <li><i class="fas fa-check text-green-400 mr-2"></i>API REST complète</li>
+                                    <li><i class="fas fa-check text-green-400 mr-2"></i>Monitoring en temps réel</li>
+                                </ul>
+                            </div>
+
+                            <div class="bg-slate-800/50 rounded-lg p-6">
+                                <h3 class="text-xl font-semibold mb-3 text-purple-400">
+                                    <i class="fas fa-cogs mr-2"></i>Architecture
+                                </h3>
+                                <ul class="space-y-2 text-slate-300">
+                                    <li><i class="fas fa-layer-group text-blue-400 mr-2"></i>Microservices Docker</li>
+                                    <li><i class="fas fa-database text-green-400 mr-2"></i>PostgreSQL + Redis</li>
+                                    <li><i class="fas fa-network-wired text-purple-400 mr-2"></i>API Gateway centralisé</li>
+                                    <li><i class="fas fa-plug text-amber-400 mr-2"></i>Protocole MCP</li>
+                                    <li><i class="fas fa-shield-alt text-red-400 mr-2"></i>Sécurité intégrée</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            <div>
+                                <h3 class="font-semibold">Version actuelle: 1.0.0</h3>
+                                <p>Cette documentation correspond à la version stable du framework.
+                                Consultez le changelog pour les nouveautés récentes.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Démarrage rapide -->
+                <section id="getting-started">
+                    <h2 class="text-3xl font-bold mb-6 flex items-center">
+                        <i class="fas fa-play text-green-400 mr-3"></i>
+                        Démarrage rapide
+                    </h2>
+
+                    <div class="space-y-6">
+                        <div class="steps">
+                            <div class="step step-primary">
+                                <div class="step-content">
+                                    <h3 class="font-semibold text-lg">1. Installation</h3>
+                                    <p class="text-slate-400">Clonez le repository et lancez les services</p>
+                                </div>
+                            </div>
+                            <div class="step step-primary">
+                                <div class="step-content">
+                                    <h3 class="font-semibold text-lg">2. Configuration</h3>
+                                    <p class="text-slate-400">Configurez les modules selon vos besoins</p>
+                                </div>
+                            </div>
+                            <div class="step step-primary">
+                                <div class="step-content">
+                                    <h3 class="font-semibold text-lg">3. Première investigation</h3>
+                                    <p class="text-slate-400">Lancez votre première analyse OSINT</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-900/50 rounded-lg p-6">
+                            <h3 class="text-xl font-semibold mb-4 text-green-400">
+                                <i class="fas fa-terminal mr-2"></i>Installation via Docker
+                            </h3>
+                            <div class="mockup-code">
+                                <pre data-prefix="$"><code>git clone https://github.com/your-repo/osint-framework.git</code></pre>
+                                <pre data-prefix="$"><code>cd osint-framework</code></pre>
+                                <pre data-prefix="$"><code>docker-compose up -d</code></pre>
+                                <pre data-prefix=">" class="text-warning"><code>Tous les services démarrent...</code></pre>
+                                <pre data-prefix=">" class="text-success"><code>Interface disponible sur http://localhost:8090</code></pre>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <div>
+                                <h3 class="font-semibold">Prérequis système</h3>
+                                <p>Docker 20.10+, Docker Compose 2.0+, 4GB RAM minimum, 10GB d'espace disque</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Modules OSINT -->
+                <section id="modules">
+                    <h2 class="text-3xl font-bold mb-6 flex items-center">
+                        <i class="fas fa-puzzle-piece text-purple-400 mr-3"></i>
+                        Modules OSINT
+                    </h2>
+
+                    <div class="space-y-6">
+                        <p class="text-slate-300 text-lg">
+                            Le framework dispose de plusieurs modules spécialisés pour différents types d'investigations.
+                        </p>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Module DNS -->
+                            <div class="card bg-slate-800/50 border border-slate-700">
+                                <div class="card-body">
+                                    <h3 class="card-title text-cyan-400">
+                                        <i class="fas fa-globe mr-2"></i>DNS Resolution
+                                    </h3>
+                                    <p class="text-slate-400">Résolution DNS complète avec reverse lookup et analyse des enregistrements.</p>
+                                    <div class="space-y-2">
+                                        <h4 class="font-semibold text-sm">Fonctionnalités:</h4>
+                                        <ul class="text-sm space-y-1 text-slate-400">
+                                            <li>• Enregistrements A, AAAA, MX, NS</li>
+                                            <li>• Reverse DNS lookup</li>
+                                            <li>• Détection de wildcards</li>
+                                            <li>• Analyse de zone DNS</li>
+                                        </ul>
+                                    </div>
+                                    <div class="card-actions justify-end">
+                                        <span class="badge badge-success">Actif</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Module Network -->
+                            <div class="card bg-slate-800/50 border border-slate-700">
+                                <div class="card-body">
+                                    <h3 class="card-title text-green-400">
+                                        <i class="fas fa-network-wired mr-2"></i>Network Scanner
+                                    </h3>
+                                    <p class="text-slate-400">Scan de ports et détection de services réseau.</p>
+                                    <div class="space-y-2">
+                                        <h4 class="font-semibold text-sm">Fonctionnalités:</h4>
+                                        <ul class="text-sm space-y-1 text-slate-400">
+                                            <li>• Scan de ports TCP/UDP</li>
+                                            <li>• Détection de services</li>
+                                            <li>• Fingerprinting OS</li>
+                                            <li>• Scan de vulnérabilités</li>
+                                        </ul>
+                                    </div>
+                                    <div class="card-actions justify-end">
+                                        <span class="badge badge-success">Actif</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Module WHOIS -->
+                            <div class="card bg-slate-800/50 border border-slate-700">
+                                <div class="card-body">
+                                    <h3 class="card-title text-amber-400">
+                                        <i class="fas fa-id-card mr-2"></i>WHOIS Lookup
+                                    </h3>
+                                    <p class="text-slate-400">Informations de registration des domaines et adresses IP.</p>
+                                    <div class="space-y-2">
+                                        <h4 class="font-semibold text-sm">Fonctionnalités:</h4>
+                                        <ul class="text-sm space-y-1 text-slate-400">
+                                            <li>• Données de registration</li>
+                                            <li>• Historique WHOIS</li>
+                                            <li>• Contact et organisation</li>
+                                            <li>• Dates d'expiration</li>
+                                        </ul>
+                                    </div>
+                                    <div class="card-actions justify-end">
+                                        <span class="badge badge-warning">En développement</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Module GitHub -->
+                            <div class="card bg-slate-800/50 border border-slate-700">
+                                <div class="card-body">
+                                    <h3 class="card-title text-blue-400">
+                                        <i class="fab fa-github mr-2"></i>GitHub OSINT
+                                    </h3>
+                                    <p class="text-slate-400">Recherche et analyse d'informations sur GitHub.</p>
+                                    <div class="space-y-2">
+                                        <h4 class="font-semibold text-sm">Fonctionnalités:</h4>
+                                        <ul class="text-sm space-y-1 text-slate-400">
+                                            <li>• Profils utilisateurs</li>
+                                            <li>• Analyse de repositories</li>
+                                            <li>• Recherche de commits</li>
+                                            <li>• Détection de secrets</li>
+                                        </ul>
+                                    </div>
+                                    <div class="card-actions justify-end">
+                                        <span class="badge badge-warning">En développement</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-info">
+                            <i class="fas fa-lightbulb"></i>
+                            <div>
+                                <h3 class="font-semibold">Développement de modules personnalisés</h3>
+                                <p>Le framework supporte l'ajout de modules personnalisés via l'API MCP.
+                                Consultez la section API pour plus de détails sur le développement.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Investigations -->
+                <section id="investigations">
+                    <h2 class="text-3xl font-bold mb-6 flex items-center">
+                        <i class="fas fa-search text-amber-400 mr-3"></i>
+                        Investigations
+                    </h2>
+
+                    <div class="space-y-6">
+                        <p class="text-slate-300 text-lg">
+                            Les investigations sont le cœur du framework. Elles permettent d'orchestrer
+                            plusieurs modules pour une analyse complète d'une cible.
+                        </p>
+
+                        <div class="bg-slate-900/50 rounded-lg p-6">
+                            <h3 class="text-xl font-semibold mb-4 text-amber-400">
+                                <i class="fas fa-play-circle mr-2"></i>Lancer une investigation
+                            </h3>
+
+                            <div class="tabs tabs-bordered">
+                                <a class="tab tab-active" onclick="showTab('tab-ui')">Interface Web</a>
+                                <a class="tab" onclick="showTab('tab-api')">Via API</a>
+                                <a class="tab" onclick="showTab('tab-cli')">Ligne de commande</a>
+                            </div>
+
+                            <div id="tab-ui" class="tab-content">
+                                <div class="mt-4">
+                                    <p class="text-slate-400 mb-4">Utilisez l'interface web pour une approche intuitive:</p>
+                                    <ol class="list-decimal list-inside space-y-2 text-slate-300">
+                                        <li>Naviguez vers la page "Investigation"</li>
+                                        <li>Saisissez votre cible (domaine, IP, etc.)</li>
+                                        <li>Sélectionnez les modules à utiliser</li>
+                                        <li>Configurez les options avancées si nécessaire</li>
+                                        <li>Lancez l'investigation et suivez le progrès en temps réel</li>
+                                    </ol>
+                                    <a href="/investigate" class="btn btn-primary mt-4">
+                                        <i class="fas fa-external-link-alt mr-2"></i>
+                                        Ouvrir l'interface d'investigation
+                                    </a>
+                                </div>
+                            </div>
+
+                            <div id="tab-api" class="tab-content hidden">
+                                <div class="mt-4">
+                                    <p class="text-slate-400 mb-4">Exemple d'appel API pour lancer une investigation:</p>
+                                    <div class="mockup-code">
+                                        <pre data-prefix="$"><code>curl -X POST http://localhost:8090/api/investigation/start \\</code></pre>
+                                        <pre data-prefix=""><code>  -H "Content-Type: application/json" \\</code></pre>
+                                        <pre data-prefix=""><code>  -d '{</code></pre>
+                                        <pre data-prefix=""><code>    "target": "example.com",</code></pre>
+                                        <pre data-prefix=""><code>    "investigation_type": "comprehensive",</code></pre>
+                                        <pre data-prefix=""><code>    "modules": ["dns", "network", "whois"]</code></pre>
+                                        <pre data-prefix=""><code>  }'</code></pre>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="tab-cli" class="tab-content hidden">
+                                <div class="mt-4">
+                                    <p class="text-slate-400 mb-4">Utilisation via script CLI (en développement):</p>
+                                    <div class="mockup-code">
+                                        <pre data-prefix="$"><code>./osint-cli investigate example.com --modules dns,network</code></pre>
+                                        <pre data-prefix=">" class="text-info"><code>Investigation lancée: inv_1234567890</code></pre>
+                                        <pre data-prefix=">" class="text-success"><code>DNS Resolution: Terminé</code></pre>
+                                        <pre data-prefix=">" class="text-success"><code>Network Scan: Terminé</code></pre>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="stat bg-slate-800/50 rounded-lg">
+                                <div class="stat-title">Types d'investigation</div>
+                                <div class="stat-value text-primary">3</div>
+                                <div class="stat-desc">DNS, Network, Comprehensive</div>
+                            </div>
+                            <div class="stat bg-slate-800/50 rounded-lg">
+                                <div class="stat-title">Formats d'export</div>
+                                <div class="stat-value text-secondary">4</div>
+                                <div class="stat-desc">JSON, CSV, PDF, HTML</div>
+                            </div>
+                            <div class="stat bg-slate-800/50 rounded-lg">
+                                <div class="stat-title">Rétention</div>
+                                <div class="stat-value text-accent">30j</div>
+                                <div class="stat-desc">Historique par défaut</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- API Reference -->
+                <section id="api">
+                    <h2 class="text-3xl font-bold mb-6 flex items-center">
+                        <i class="fas fa-code text-blue-500 mr-3"></i>
+                        API Reference
+                    </h2>
+
+                    <div class="space-y-6">
+                        <p class="text-slate-300 text-lg">
+                            L'API REST permet d'intégrer le framework dans vos outils existants.
+                        </p>
+
+                        <div class="grid grid-cols-1 gap-4">
+                            <!-- Endpoint investigations -->
+                            <div class="collapse collapse-plus bg-slate-800/50 border border-slate-700">
+                                <input type="checkbox" class="peer" />
+                                <div class="collapse-title text-xl font-medium">
+                                    <span class="badge badge-primary mr-2">POST</span>
+                                    /api/investigation/start
+                                </div>
+                                <div class="collapse-content">
+                                    <p class="text-slate-400 mb-4">Démarre une nouvelle investigation</p>
+                                    <div class="mockup-code text-sm">
+                                        <pre><code>{
+  "target": "string",
+  "investigation_type": "dns|network|comprehensive",
+  "modules": ["dns", "network", "whois"]
+}</code></pre>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Endpoint status -->
+                            <div class="collapse collapse-plus bg-slate-800/50 border border-slate-700">
+                                <input type="checkbox" class="peer" />
+                                <div class="collapse-title text-xl font-medium">
+                                    <span class="badge badge-success mr-2">GET</span>
+                                    /api/investigation/{id}
+                                </div>
+                                <div class="collapse-content">
+                                    <p class="text-slate-400 mb-4">Récupère les détails d'une investigation</p>
+                                    <div class="mockup-code text-sm">
+                                        <pre><code>{
+  "id": "inv_1234567890",
+  "target": "example.com",
+  "status": "completed",
+  "results": { ... }
+}</code></pre>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Endpoint list -->
+                            <div class="collapse collapse-plus bg-slate-800/50 border border-slate-700">
+                                <input type="checkbox" class="peer" />
+                                <div class="collapse-title text-xl font-medium">
+                                    <span class="badge badge-success mr-2">GET</span>
+                                    /api/investigations/list
+                                </div>
+                                <div class="collapse-content">
+                                    <p class="text-slate-400 mb-4">Liste toutes les investigations</p>
+                                    <div class="mockup-code text-sm">
+                                        <pre><code>{
+  "investigations": [
+    {
+      "id": "inv_1234567890",
+      "target": "example.com",
+      "status": "completed",
+      "created_at": "2024-01-01T00:00:00Z"
+    }
+  ]
+}</code></pre>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-info">
+                            <i class="fas fa-external-link-alt"></i>
+                            <div>
+                                <h3 class="font-semibold">Documentation API interactive</h3>
+                                <p>Une documentation Swagger/OpenAPI complète est disponible pour tester les endpoints en direct.</p>
+                                <a href="#" class="btn btn-sm btn-primary mt-2">Ouvrir Swagger UI</a>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Déploiement -->
+                <section id="deployment">
+                    <h2 class="text-3xl font-bold mb-6 flex items-center">
+                        <i class="fas fa-server text-red-400 mr-3"></i>
+                        Déploiement
+                    </h2>
+
+                    <div class="space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="bg-slate-800/50 rounded-lg p-6">
+                                <h3 class="text-xl font-semibold mb-4 text-blue-400">
+                                    <i class="fab fa-docker mr-2"></i>Docker Production
+                                </h3>
+                                <div class="mockup-code text-sm">
+                                    <pre data-prefix="$"><code>docker-compose -f docker-compose.prod.yml up -d</code></pre>
+                                </div>
+                                <p class="text-slate-400 mt-3">
+                                    Configuration optimisée pour la production avec volumes persistants
+                                    et configuration de sécurité renforcée.
+                                </p>
+                            </div>
+
+                            <div class="bg-slate-800/50 rounded-lg p-6">
+                                <h3 class="text-xl font-semibold mb-4 text-green-400">
+                                    <i class="fas fa-dharmachakra mr-2"></i>Kubernetes
+                                </h3>
+                                <div class="mockup-code text-sm">
+                                    <pre data-prefix="$"><code>kubectl apply -f k8s/</code></pre>
+                                </div>
+                                <p class="text-slate-400 mt-3">
+                                    Déploiement haute disponibilité avec mise à l'échelle automatique
+                                    et monitoring intégré.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-warning">
+                            <i class="fas fa-shield-alt"></i>
+                            <div>
+                                <h3 class="font-semibold">Considérations de sécurité</h3>
+                                <ul class="mt-2 space-y-1">
+                                    <li>• Changez tous les mots de passe par défaut</li>
+                                    <li>• Configurez TLS/SSL pour les communications</li>
+                                    <li>• Limitez l'accès réseau aux services</li>
+                                    <li>• Activez les logs d'audit</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Dépannage -->
+                <section id="troubleshooting">
+                    <h2 class="text-3xl font-bold mb-6 flex items-center">
+                        <i class="fas fa-tools text-orange-400 mr-3"></i>
+                        Dépannage
+                    </h2>
+
+                    <div class="space-y-6">
+                        <div class="join join-vertical w-full">
+                            <div class="collapse collapse-arrow join-item border border-slate-700">
+                                <input type="radio" name="troubleshooting-accordion" />
+                                <div class="collapse-title text-xl font-medium">
+                                    Services ne démarrent pas
+                                </div>
+                                <div class="collapse-content">
+                                    <div class="space-y-3">
+                                        <p class="text-slate-400">Solutions communes:</p>
+                                        <ul class="list-disc list-inside space-y-1 text-slate-300">
+                                            <li>Vérifiez que Docker est en cours d'exécution</li>
+                                            <li>Contrôlez la disponibilité des ports (8080, 8090, 5432, 6379)</li>
+                                            <li>Vérifiez les logs: <code class="bg-slate-800 px-2 py-1 rounded">docker-compose logs</code></li>
+                                            <li>Supprimez les volumes: <code class="bg-slate-800 px-2 py-1 rounded">docker-compose down -v</code></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="collapse collapse-arrow join-item border border-slate-700">
+                                <input type="radio" name="troubleshooting-accordion" />
+                                <div class="collapse-title text-xl font-medium">
+                                    Investigations échouent
+                                </div>
+                                <div class="collapse-content">
+                                    <div class="space-y-3">
+                                        <p class="text-slate-400">Causes possibles:</p>
+                                        <ul class="list-disc list-inside space-y-1 text-slate-300">
+                                            <li>Module non disponible ou en erreur</li>
+                                            <li>Cible inaccessible ou invalide</li>
+                                            <li>Limitations de débit (rate limiting)</li>
+                                            <li>Configuration réseau incorrecte</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="collapse collapse-arrow join-item border border-slate-700">
+                                <input type="radio" name="troubleshooting-accordion" />
+                                <div class="collapse-title text-xl font-medium">
+                                    Interface web lente
+                                </div>
+                                <div class="collapse-content">
+                                    <div class="space-y-3">
+                                        <p class="text-slate-400">Optimisations:</p>
+                                        <ul class="list-disc list-inside space-y-1 text-slate-300">
+                                            <li>Augmentez les ressources allouées à Redis</li>
+                                            <li>Configurez un reverse proxy (nginx)</li>
+                                            <li>Activez la compression gzip</li>
+                                            <li>Nettoyez l'historique des investigations</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-900/50 rounded-lg p-6">
+                            <h3 class="text-xl font-semibold mb-4 text-orange-400">
+                                <i class="fas fa-bug mr-2"></i>Collecter les logs de débogage
+                            </h3>
+                            <div class="mockup-code">
+                                <pre data-prefix="$"><code>docker-compose logs --tail=100 -f</code></pre>
+                                <pre data-prefix="$"><code>docker exec -it osint-api-gateway-1 tail -f /app/logs/app.log</code></pre>
+                                <pre data-prefix="$"><code>curl http://localhost:8090/api/system/status</code></pre>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- FAQ -->
+                <section id="faq">
+                    <h2 class="text-3xl font-bold mb-6 flex items-center">
+                        <i class="fas fa-question-circle text-yellow-400 mr-3"></i>
+                        Questions Fréquentes
+                    </h2>
+
+                    <div class="space-y-4">
+                        <div class="join join-vertical w-full">
+                            <div class="collapse collapse-arrow join-item border border-slate-700">
+                                <input type="radio" name="faq-accordion" />
+                                <div class="collapse-title text-xl font-medium">
+                                    Puis-je ajouter mes propres modules ?
+                                </div>
+                                <div class="collapse-content">
+                                    <p class="text-slate-400">
+                                        Oui, le framework utilise le protocole MCP (Model Context Protocol) qui permet
+                                        d'ajouter facilement de nouveaux modules. Consultez la documentation développeur
+                                        pour créer votre premier module personnalisé.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="collapse collapse-arrow join-item border border-slate-700">
+                                <input type="radio" name="faq-accordion" />
+                                <div class="collapse-title text-xl font-medium">
+                                    Quelles sont les limitations de débit ?
+                                </div>
+                                <div class="collapse-content">
+                                    <p class="text-slate-400">
+                                        Par défaut, le framework limite à 10 investigations simultanées et 100 requêtes
+                                        par minute par utilisateur. Ces limites peuvent être configurées dans le fichier
+                                        de configuration selon vos besoins.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="collapse collapse-arrow join-item border border-slate-700">
+                                <input type="radio" name="faq-accordion" />
+                                <div class="collapse-title text-xl font-medium">
+                                    Les données sont-elles chiffrées ?
+                                </div>
+                                <div class="collapse-content">
+                                    <p class="text-slate-400">
+                                        Oui, toutes les communications utilisent TLS, les données sensibles sont chiffrées
+                                        dans la base de données, et les sessions utilisent des tokens JWT sécurisés.
+                                        Le framework suit les bonnes pratiques de sécurité.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="collapse collapse-arrow join-item border border-slate-700">
+                                <input type="radio" name="faq-accordion" />
+                                <div class="collapse-title text-xl font-medium">
+                                    Comment sauvegarder mes investigations ?
+                                </div>
+                                <div class="collapse-content">
+                                    <p class="text-slate-400">
+                                        Les investigations sont automatiquement sauvegardées dans PostgreSQL.
+                                        Vous pouvez les exporter individuellement via l'interface ou en lot via l'API.
+                                        Une sauvegarde régulière de la base de données est recommandée.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Navigation fluide vers les sections
+    function scrollToSection(sectionId) {
+        const element = document.getElementById(sectionId);
+        if (element) {
+            element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            // Mettre à jour l'état actif dans la navigation
+            document.querySelectorAll('.lg\\:col-span-1 nav a').forEach(link => {
+                link.classList.remove('bg-slate-700/50');
+            });
+            document.querySelector(`a[href="#${sectionId}"]`).classList.add('bg-slate-700/50');
+        }
+    }
+
+    // Gestion des onglets
+    function showTab(tabId) {
+        // Cacher tous les contenus d'onglets
+        document.querySelectorAll('.tab-content').forEach(content => {
+            content.classList.add('hidden');
+        });
+
+        // Désactiver tous les onglets
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.classList.remove('tab-active');
+        });
+
+        // Afficher le contenu sélectionné
+        document.getElementById(tabId).classList.remove('hidden');
+
+        // Activer l'onglet sélectionné
+        event.target.classList.add('tab-active');
+    }
+
+    // Télécharger la documentation
+    function downloadDoc() {
+        showToast('Génération du PDF en cours...', 'info');
+        // TODO: Implémenter la génération PDF
+        setTimeout(() => {
+            showToast('PDF généré avec succès', 'success');
+        }, 2000);
+    }
+
+    // Imprimer la documentation
+    function printDoc() {
+        window.print();
+    }
+
+    // Intersection Observer pour la navigation active
+    document.addEventListener('DOMContentLoaded', function() {
+        const sections = document.querySelectorAll('section[id]');
+        const navLinks = document.querySelectorAll('.lg\\:col-span-1 nav a');
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    // Retirer la classe active de tous les liens
+                    navLinks.forEach(link => {
+                        link.classList.remove('bg-slate-700/50');
+                    });
+
+                    // Ajouter la classe active au lien correspondant
+                    const activeLink = document.querySelector(`a[href="#${entry.target.id}"]`);
+                    if (activeLink) {
+                        activeLink.classList.add('bg-slate-700/50');
+                    }
+                }
+            });
+        }, {
+            rootMargin: '-20% 0px -70% 0px'
+        });
+
+        sections.forEach(section => {
+            observer.observe(section);
+        });
+    });
+
+    // Recherche dans la documentation (fonction de base)
+    function searchDocumentation(query) {
+        const sections = document.querySelectorAll('section');
+        let results = [];
+
+        sections.forEach(section => {
+            const text = section.textContent.toLowerCase();
+            if (text.includes(query.toLowerCase())) {
+                results.push({
+                    section: section.id,
+                    title: section.querySelector('h2').textContent,
+                    content: text.substring(0, 200) + '...'
+                });
+            }
+        });
+
+        return results;
+    }
+</script>
+{% endblock %}

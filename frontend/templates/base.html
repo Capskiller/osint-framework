@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ title }}{% endblock %}</title>
+
+    <!-- CSS Framework et icônes -->
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@4.6.0/dist/full.min.css" rel="stylesheet" type="text/css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+
+    <!-- Charts.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Custom CSS -->
+    <style>
+        /* Thème OSINT personnalisé */
+        :root {
+            --primary-color: #00d9ff;
+            --secondary-color: #7c3aed;
+            --accent-color: #f59e0b;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --error-color: #ef4444;
+            --dark-bg: #0f172a;
+            --darker-bg: #020617;
+        }
+
+        .osint-gradient {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        }
+
+        .glass-effect {
+            backdrop-filter: blur(16px);
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+
+        .status-healthy { background-color: var(--success-color); }
+        .status-warning { background-color: var(--warning-color); }
+        .status-error { background-color: var(--error-color); }
+        .status-offline { background-color: #6b7280; }
+
+        .module-card {
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .module-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 217, 255, 0.1);
+        }
+
+        .sidebar-active {
+            border-right: 2px solid var(--primary-color);
+            background: rgba(0, 217, 255, 0.1);
+        }
+
+        /* Animations */
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 5px var(--primary-color); }
+            50% { box-shadow: 0 0 20px var(--primary-color), 0 0 30px var(--primary-color); }
+        }
+
+        .pulse-glow {
+            animation: pulse-glow 2s infinite;
+        }
+
+        /* Loading spinner */
+        .loading-spinner {
+            border: 2px solid rgba(0, 217, 255, 0.1);
+            border-left: 2px solid var(--primary-color);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen">
+
+    <!-- Navigation -->
+    <div class="navbar glass-effect fixed top-0 z-50">
+        <div class="navbar-start">
+            <div class="dropdown">
+                <div tabindex="0" role="button" class="btn btn-ghost lg:hidden">
+                    <i class="fas fa-bars text-xl"></i>
+                </div>
+                <ul tabindex="0" class="menu menu-sm dropdown-content mt-3 z-[1] p-2 shadow glass-effect rounded-box w-52">
+                    <li><a href="/" class="text-cyan-400"><i class="fas fa-chart-line mr-2"></i>Dashboard</a></li>
+                    <li><a href="/investigate" class="text-purple-400"><i class="fas fa-search mr-2"></i>Investigation</a></li>
+                    <li><a href="/investigations" class="text-amber-400"><i class="fas fa-folder mr-2"></i>Historique</a></li>
+                    <li><a href="/modules" class="text-green-400"><i class="fas fa-puzzle-piece mr-2"></i>Modules</a></li>
+                    <li><a href="/docs-ui" class="text-blue-400"><i class="fas fa-book mr-2"></i>Documentation</a></li>
+                </ul>
+            </div>
+            <a href="/" class="btn btn-ghost normal-case text-xl">
+                <i class="fas fa-shield-alt text-cyan-400 mr-2"></i>
+                <span class="osint-gradient bg-clip-text text-transparent font-bold">OSINT Framework</span>
+            </a>
+        </div>
+
+        <div class="navbar-center hidden lg:flex">
+            <ul class="menu menu-horizontal px-1">
+                <li><a href="/" class="text-cyan-400 hover:bg-cyan-400/10"><i class="fas fa-chart-line mr-2"></i>Dashboard</a></li>
+                <li><a href="/investigate" class="text-purple-400 hover:bg-purple-400/10"><i class="fas fa-search mr-2"></i>Investigation</a></li>
+                <li><a href="/investigations" class="text-amber-400 hover:bg-amber-400/10"><i class="fas fa-folder mr-2"></i>Historique</a></li>
+                <li><a href="/modules" class="text-green-400 hover:bg-green-400/10"><i class="fas fa-puzzle-piece mr-2"></i>Modules</a></li>
+                <li><a href="/docs-ui" class="text-blue-400 hover:bg-blue-400/10"><i class="fas fa-book mr-2"></i>Documentation</a></li>
+            </ul>
+        </div>
+
+        <div class="navbar-end">
+            <!-- Indicateur de statut système -->
+            <div class="indicator mr-4">
+                <span id="system-status-indicator" class="indicator-item badge badge-success badge-sm"></span>
+                <button class="btn btn-ghost btn-circle" onclick="checkSystemStatus()">
+                    <i class="fas fa-server text-xl"></i>
+                </button>
+            </div>
+
+            <!-- Menu utilisateur -->
+            <div class="dropdown dropdown-end">
+                <div tabindex="0" role="button" class="btn btn-ghost btn-circle avatar">
+                    <div class="w-8 rounded-full bg-cyan-500/20 flex items-center justify-center">
+                        <i class="fas fa-user text-cyan-400"></i>
+                    </div>
+                </div>
+                <ul tabindex="0" class="menu menu-sm dropdown-content mt-3 z-[1] p-2 shadow glass-effect rounded-box w-52">
+                    {% if user %}
+                    <li class="menu-title">
+                        <span class="text-cyan-400">{{ user.username }}</span>
+                    </li>
+                    <li><a><i class="fas fa-user-cog mr-2"></i>Profil</a></li>
+                    <li><a><i class="fas fa-cog mr-2"></i>Paramètres</a></li>
+                    <li><a onclick="logout()"><i class="fas fa-sign-out-alt mr-2"></i>Déconnexion</a></li>
+                    {% else %}
+                    <li><a href="/login"><i class="fas fa-sign-in-alt mr-2"></i>Connexion</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contenu principal -->
+    <main class="pt-16">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Toast notifications -->
+    <div id="toast-container" class="toast toast-top toast-end"></div>
+
+    <!-- DOMPurify pour la sécurité XSS -->
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.5/dist/purify.min.js"></script>
+
+    <!-- Scripts JavaScript -->
+    <script>
+        // Variables globales
+        let systemStatus = 'unknown';
+        let currentUser = {% if user %}{{ user | tojson }}{% else %}null{% endif %};
+
+        // Fonction utilitaire sécurisée pour innerHTML
+        function safeSetHTML(element, html) {
+            element.innerHTML = DOMPurify.sanitize(html);
+        }
+
+        // Fonction utilitaire pour créer des éléments sécurisés
+        function safeCreateElement(tag, content, className = '') {
+            const element = document.createElement(tag);
+            if (className) element.className = className;
+            element.textContent = content; // Utilise textContent au lieu d'innerHTML
+            return element;
+        }
+
+        // Utilitaires
+        function showToast(message, type = 'info') {
+            const toastContainer = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const alertClass = {
+                'success': 'alert-success',
+                'error': 'alert-error',
+                'warning': 'alert-warning',
+                'info': 'alert-info'
+            }[type] || 'alert-info';
+
+            const icon = {
+                'success': 'fa-check-circle',
+                'error': 'fa-exclamation-circle',
+                'warning': 'fa-exclamation-triangle',
+                'info': 'fa-info-circle'
+            }[type] || 'fa-info-circle';
+
+            toast.className = `alert ${alertClass} mb-2`;
+            safeSetHTML(toast, `
+                <i class="fas ${icon}"></i>
+                <span>${DOMPurify.sanitize(message)}</span>
+                <button class="btn btn-sm btn-ghost" onclick="this.parentElement.remove()">
+                    <i class="fas fa-times"></i>
+                </button>
+            `);
+
+            toastContainer.appendChild(toast);
+
+            // Auto-suppression après 5 secondes
+            setTimeout(() => {
+                if (toast.parentElement) {
+                    toast.remove();
+                }
+            }, 5000);
+        }
+
+        // Fonction de requête API
+        async function apiRequest(url, options = {}) {
+            try {
+                const response = await fetch(url, {
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...options.headers
+                    },
+                    ...options
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                return await response.json();
+            } catch (error) {
+                console.error('Erreur API:', error);
+                showToast(`Erreur API: ${error.message}`, 'error');
+                throw error;
+            }
+        }
+
+        // Vérification du statut système
+        async function checkSystemStatus() {
+            try {
+                const status = await apiRequest('/api/system/status');
+                systemStatus = status.status;
+
+                const indicator = document.getElementById('system-status-indicator');
+
+                if (status.status === 'healthy') {
+                    indicator.className = 'indicator-item badge badge-success badge-sm';
+                    showToast('Système opérationnel', 'success');
+                } else if (status.status === 'degraded') {
+                    indicator.className = 'indicator-item badge badge-warning badge-sm';
+                    showToast('Système en mode dégradé', 'warning');
+                } else {
+                    indicator.className = 'indicator-item badge badge-error badge-sm';
+                    showToast('Système hors ligne', 'error');
+                }
+            } catch (error) {
+                const indicator = document.getElementById('system-status-indicator');
+                indicator.className = 'indicator-item badge badge-error badge-sm';
+                showToast('Impossible de vérifier le statut système', 'error');
+            }
+        }
+
+        // Déconnexion
+        function logout() {
+            localStorage.removeItem('osint_token');
+            currentUser = null;
+            window.location.href = '/login';
+        }
+
+        // Initialisation
+        document.addEventListener('DOMContentLoaded', function() {
+            // Vérifier le statut système au chargement
+            checkSystemStatus();
+
+            // Vérifier le statut système toutes les 30 secondes
+            setInterval(checkSystemStatus, 30000);
+
+            // Marquer la page active dans la navigation
+            const currentPath = window.location.pathname;
+            const navLinks = document.querySelectorAll('.navbar a[href]');
+
+            navLinks.forEach(link => {
+                if (link.getAttribute('href') === currentPath) {
+                    link.classList.add('bg-primary/20', 'text-primary');
+                }
+            });
+        });
+
+        // Fonctions utilitaires pour les pages spécifiques
+        function formatDateTime(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleString('fr-FR', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function formatDuration(start, end) {
+            if (!end) return 'En cours...';
+
+            const duration = new Date(end) - new Date(start);
+            const seconds = Math.floor(duration / 1000);
+            const minutes = Math.floor(seconds / 60);
+            const hours = Math.floor(minutes / 60);
+
+            if (hours > 0) return `${hours}h ${minutes % 60}m`;
+            if (minutes > 0) return `${minutes}m ${seconds % 60}s`;
+            return `${seconds}s`;
+        }
+
+        // Loader pour les actions asynchrones
+        function showLoader(element, show = true) {
+            if (show) {
+                element.innerHTML = '<div class="loading-spinner mx-auto"></div>';
+                element.disabled = true;
+            } else {
+                element.disabled = false;
+            }
+        }
+    </script>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

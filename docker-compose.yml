@@ -1,0 +1,376 @@
+# Framework OSINT - Docker Compose
+
+# Framework OSINT - Orchestration complète des services
+# Architecture microservices avec isolation réseau et sécurité
+
+services:
+  # ==========================================================================
+  # Infrastructure de données
+  # ==========================================================================
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: osint-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-osint_framework}
+      POSTGRES_USER: ${POSTGRES_USER:-osint_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --lc-collate=C --lc-ctype=C"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./migrations/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - osint-internal
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-osint_user} -d ${POSTGRES_DB:-osint_framework}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: osint-redis
+    command: redis-server --requirepass ${REDIS_PASSWORD} --appendonly yes
+    volumes:
+      - redis-data:/data
+    networks:
+      - osint-internal
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  # ==========================================================================
+  # Services de base
+  # ==========================================================================
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: services/gateway/Dockerfile
+    container_name: osint-api-gateway
+    environment:
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=${POSTGRES_DB:-osint_framework}
+      - POSTGRES_USER=${POSTGRES_USER:-osint_user}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - ENVIRONMENT=${ENVIRONMENT:-development}
+      - DEBUG=${DEBUG:-false}
+      - SECRET_KEY=${SECRET_KEY}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY}
+    ports:
+      - "${API_GATEWAY_PORT:-8080}:8080"
+    networks:
+      - osint-internal
+      - osint-external
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  mcp-server:
+    build:
+      context: .
+      dockerfile: modules/mcp/Dockerfile
+    container_name: osint-mcp-server
+    environment:
+      - POSTGRES_HOST=postgres
+      - REDIS_HOST=redis
+      - API_GATEWAY_URL=http://api-gateway:8080
+      - MCP_SERVER_NAME=${MCP_SERVER_NAME:-osint-framework}
+      - DOCKER_HOST=unix:///var/run/docker.sock
+    ports:
+      - "${MCP_SERVER_PORT:-8081}:8081"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - osint-internal
+      - osint-external
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Test MCP Server simplifié
+  mcp-server-simple:
+    build:
+      context: .
+      dockerfile: modules/mcp/Dockerfile.simple
+    container_name: osint-mcp-server-simple
+    environment:
+      - MCP_SERVER_NAME=${MCP_SERVER_NAME:-osint-framework}
+      - MCP_SERVER_PORT=8081
+    ports:
+      - "8081:8081"
+    networks:
+      - osint-internal
+    restart: unless-stopped
+    profiles:
+      - test
+
+  websocket-server:
+    build:
+      context: .
+      dockerfile: backend/websocket/Dockerfile
+    container_name: osint-websocket
+    environment:
+      - REDIS_HOST=redis
+      - WEBSOCKET_PORT=${WEBSOCKET_PORT:-8082}
+    ports:
+      - "${WEBSOCKET_PORT:-8082}:8082"
+    networks:
+      - osint-internal
+      - osint-external
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Test API Gateway simplifié
+  api-gateway-simple:
+    build:
+      context: .
+      dockerfile: services/gateway/Dockerfile.simple
+    container_name: osint-api-gateway-simple
+    environment:
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=${POSTGRES_DB:-osint_framework}
+      - POSTGRES_USER=${POSTGRES_USER:-osint_user}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - ENVIRONMENT=${ENVIRONMENT:-development}
+      - DEBUG=${DEBUG:-false}
+      - SECRET_KEY=${SECRET_KEY}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY}
+    ports:
+      - "${API_GATEWAY_PORT:-8080}:8080"
+    networks:
+      - osint-internal
+      - osint-external
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    profiles:
+      - test
+
+  # ==========================================================================
+  # Modules OSINT
+  # ==========================================================================
+
+  github-module:
+    build:
+      context: .
+      dockerfile: modules/osint/github/Dockerfile
+    environment:
+      - GITHUB_API_TOKEN=${GITHUB_API_TOKEN}
+      - REDIS_HOST=redis
+      - MODULE_NAME=github
+    networks:
+      - osint-internal
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  dns-module:
+    build:
+      context: .
+      dockerfile: modules/osint/dns/Dockerfile
+    container_name: osint-dns
+    environment:
+      - REDIS_HOST=redis
+      - MODULE_NAME=dns
+    networks:
+      - osint-internal
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Test DNS Module simplifié
+  dns-module-simple:
+    build:
+      context: .
+      dockerfile: modules/osint/dns/Dockerfile.simple
+    container_name: osint-dns-simple
+    environment:
+      - REDIS_HOST=redis
+      - MODULE_NAME=dns-simple
+    networks:
+      - osint-internal
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    profiles:
+      - test
+
+  shodan-module:
+    build:
+      context: .
+      dockerfile: modules/osint/shodan/Dockerfile
+    container_name: osint-shodan
+    environment:
+      - SHODAN_API_KEY=${SHODAN_API_KEY}
+      - REDIS_HOST=redis
+      - MODULE_NAME=shodan
+    networks:
+      - osint-internal
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    profiles:
+      - premium  # Seulement si clé API disponible
+
+  # ==========================================================================
+  # Monitoring et observabilité
+  # ==========================================================================
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: osint-prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    networks:
+      - osint-internal
+    restart: unless-stopped
+    profiles:
+      - monitoring
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: osint-grafana
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./monitoring/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    networks:
+      - osint-internal
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+    profiles:
+      - monitoring
+
+  # ==========================================================================
+  # Sécurité (optionnel)
+  # ==========================================================================
+
+  vault:
+    image: hashicorp/vault:latest
+    container_name: osint-vault
+    environment:
+      - VAULT_DEV_ROOT_TOKEN_ID=${VAULT_ROOT_TOKEN}
+      - VAULT_DEV_LISTEN_ADDRESS=0.0.0.0:8200
+    ports:
+      - "${VAULT_PORT:-8200}:8200"
+    volumes:
+      - vault-data:/vault/data
+    networks:
+      - osint-internal
+    cap_add:
+      - IPC_LOCK
+    restart: unless-stopped
+    profiles:
+      - security
+
+# ==============================================================================
+# Configuration des réseaux
+# ==============================================================================
+
+networks:
+  osint-internal:
+    driver: bridge
+    internal: true
+    ipam:
+      driver: default
+      config:
+        - subnet: 172.25.0.0/16
+    labels:
+      - "com.osint.network.type=internal"
+      - "com.osint.network.security=high"
+
+  osint-external:
+    driver: bridge
+    ipam:
+      driver: default
+      config:
+        - subnet: 172.26.0.0/16
+    labels:
+      - "com.osint.network.type=external"
+      - "com.osint.network.security=medium"
+
+# ==============================================================================
+# Volumes persistants
+# ==============================================================================
+
+volumes:
+  postgres-data:
+    driver: local
+    labels:
+      - "com.osint.storage.type=database"
+      - "com.osint.storage.critical=true"
+
+  redis-data:
+    driver: local
+    labels:
+      - "com.osint.storage.type=cache"
+      - "com.osint.storage.critical=false"
+
+  prometheus-data:
+    driver: local
+    labels:
+      - "com.osint.storage.type=monitoring"
+      - "com.osint.storage.critical=false"
+
+  grafana-data:
+    driver: local
+    labels:
+      - "com.osint.storage.type=monitoring"
+      - "com.osint.storage.critical=false"
+
+  vault-data:
+    driver: local
+    labels:
+      - "com.osint.storage.type=security"
+      - "com.osint.storage.critical=true"

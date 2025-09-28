@@ -1,0 +1,726 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-6">
+    <!-- En-tête -->
+    <div class="mb-8">
+        <h1 class="text-4xl font-bold mb-2">
+            <i class="fas fa-puzzle-piece text-green-400 mr-3"></i>
+            Modules OSINT
+        </h1>
+        <p class="text-slate-400 text-lg">Gérez et configurez les modules d'investigation disponibles</p>
+    </div>
+
+    <!-- Statistiques des modules -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <div class="stat glass-effect rounded-2xl p-6">
+            <div class="stat-figure text-green-400">
+                <i class="fas fa-check-circle text-3xl"></i>
+            </div>
+            <div class="stat-title text-slate-400">Modules Actifs</div>
+            <div id="active-modules-count" class="stat-value text-2xl text-green-400">0</div>
+        </div>
+
+        <div class="stat glass-effect rounded-2xl p-6">
+            <div class="stat-figure text-amber-400">
+                <i class="fas fa-pause-circle text-3xl"></i>
+            </div>
+            <div class="stat-title text-slate-400">Modules Inactifs</div>
+            <div id="inactive-modules-count" class="stat-value text-2xl text-amber-400">0</div>
+        </div>
+
+        <div class="stat glass-effect rounded-2xl p-6">
+            <div class="stat-figure text-blue-400">
+                <i class="fas fa-download text-3xl"></i>
+            </div>
+            <div class="stat-title text-slate-400">Disponibles</div>
+            <div id="available-modules-count" class="stat-value text-2xl text-blue-400">0</div>
+        </div>
+
+        <div class="stat glass-effect rounded-2xl p-6">
+            <div class="stat-figure text-purple-400">
+                <i class="fas fa-cog text-3xl"></i>
+            </div>
+            <div class="stat-title text-slate-400">En Maintenance</div>
+            <div id="maintenance-modules-count" class="stat-value text-2xl text-purple-400">0</div>
+        </div>
+    </div>
+
+    <!-- Filtres et recherche -->
+    <div class="glass-effect rounded-2xl p-6 mb-8">
+        <div class="flex flex-col md:flex-row gap-4 items-center justify-between">
+            <div class="flex flex-col sm:flex-row gap-4 flex-1">
+                <div class="form-control">
+                    <input type="text" id="search-modules" placeholder="Rechercher un module..."
+                           class="input input-bordered w-full sm:w-80" oninput="filterModules()">
+                </div>
+                <select id="filter-status" class="select select-bordered" onchange="filterModules()">
+                    <option value="">Tous les statuts</option>
+                    <option value="active">Actifs</option>
+                    <option value="inactive">Inactifs</option>
+                    <option value="maintenance">En maintenance</option>
+                    <option value="available">Disponibles</option>
+                </select>
+                <select id="filter-category" class="select select-bordered" onchange="filterModules()">
+                    <option value="">Toutes les catégories</option>
+                    <option value="network">Réseau</option>
+                    <option value="domain">Domaines</option>
+                    <option value="email">Email</option>
+                    <option value="social">Réseaux sociaux</option>
+                    <option value="crypto">Cryptomonnaies</option>
+                </select>
+            </div>
+            <div class="flex gap-2">
+                <button class="btn btn-primary" onclick="refreshModules()">
+                    <i class="fas fa-sync-alt mr-2"></i>
+                    Actualiser
+                </button>
+                <button class="btn btn-outline" onclick="openInstallModal()">
+                    <i class="fas fa-plus mr-2"></i>
+                    Installer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Grille des modules -->
+    <div id="modules-container" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+        <!-- Modules seront chargés dynamiquement -->
+    </div>
+</div>
+
+<!-- Modal de détails du module -->
+<dialog id="module-details-modal" class="modal">
+    <div class="modal-box glass-effect max-w-4xl">
+        <form method="dialog">
+            <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">✕</button>
+        </form>
+
+        <div id="module-details-content">
+            <!-- Contenu dynamique -->
+        </div>
+    </div>
+</dialog>
+
+<!-- Modal de configuration -->
+<dialog id="module-config-modal" class="modal">
+    <div class="modal-box glass-effect max-w-2xl">
+        <h3 class="font-bold text-lg mb-4">Configuration du Module</h3>
+
+        <form id="module-config-form">
+            <div id="config-fields-container" class="space-y-4 mb-6">
+                <!-- Champs de configuration dynamiques -->
+            </div>
+
+            <div class="modal-action">
+                <button type="button" class="btn" onclick="document.getElementById('module-config-modal').close()">
+                    Annuler
+                </button>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save mr-2"></i>
+                    Sauvegarder
+                </button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<!-- Modal d'installation -->
+<dialog id="install-module-modal" class="modal">
+    <div class="modal-box glass-effect">
+        <h3 class="font-bold text-lg mb-4">Installer un Nouveau Module</h3>
+
+        <div class="space-y-4">
+            <div class="form-control">
+                <label class="label">
+                    <span class="label-text">Source d'installation</span>
+                </label>
+                <select id="install-source" class="select select-bordered">
+                    <option value="marketplace">Marketplace OSINT</option>
+                    <option value="github">Repository GitHub</option>
+                    <option value="local">Fichier local</option>
+                    <option value="url">URL directe</option>
+                </select>
+            </div>
+
+            <div class="form-control">
+                <label class="label">
+                    <span class="label-text">URL/Chemin du module</span>
+                </label>
+                <input type="text" id="install-path" placeholder="https://github.com/user/osint-module"
+                       class="input input-bordered">
+            </div>
+
+            <div class="alert alert-warning">
+                <i class="fas fa-exclamation-triangle"></i>
+                <span>Vérifiez toujours la source des modules avant installation</span>
+            </div>
+        </div>
+
+        <div class="modal-action">
+            <button class="btn" onclick="document.getElementById('install-module-modal').close()">Annuler</button>
+            <button class="btn btn-primary" onclick="installModule()">
+                <i class="fas fa-download mr-2"></i>
+                Installer
+            </button>
+        </div>
+    </div>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let allModules = [];
+    let filteredModules = [];
+
+    // Modules d'exemple (en attente de l'API réelle)
+    const sampleModules = [
+        {
+            id: "dns",
+            name: "DNS Resolution",
+            description: "Résolution DNS complète avec support des enregistrements A, AAAA, MX, TXT",
+            version: "1.2.0",
+            status: "active",
+            category: "network",
+            author: "OSINT Framework Team",
+            capabilities: ["A records", "MX records", "Reverse DNS", "Zone transfer"],
+            config: {
+                timeout: 30,
+                nameservers: ["8.8.8.8", "1.1.1.1"],
+                max_retries: 3
+            },
+            stats: {
+                total_queries: 1547,
+                success_rate: 98.2,
+                avg_response_time: 120
+            },
+            last_updated: "2024-01-15T10:30:00Z",
+            documentation: "https://docs.osint-framework.io/modules/dns"
+        },
+        {
+            id: "network",
+            name: "Network Scanner",
+            description: "Scan de ports et détection de services avec fingerprinting avancé",
+            version: "2.1.1",
+            status: "active",
+            category: "network",
+            author: "OSINT Framework Team",
+            capabilities: ["Port scanning", "Service detection", "OS fingerprinting", "Vulnerability detection"],
+            config: {
+                timeout: 5,
+                threads: 100,
+                scan_type: "syn"
+            },
+            stats: {
+                total_scans: 324,
+                success_rate: 95.7,
+                avg_response_time: 2340
+            },
+            last_updated: "2024-01-20T14:45:00Z",
+            documentation: "https://docs.osint-framework.io/modules/network"
+        },
+        {
+            id: "whois",
+            name: "WHOIS Lookup",
+            description: "Informations de registrant pour domaines et adresses IP",
+            version: "1.0.3",
+            status: "inactive",
+            category: "domain",
+            author: "Community",
+            capabilities: ["Domain WHOIS", "IP WHOIS", "Historical data", "Registrar info"],
+            config: {
+                timeout: 15,
+                servers: "auto"
+            },
+            stats: {
+                total_queries: 892,
+                success_rate: 87.4,
+                avg_response_time: 850
+            },
+            last_updated: "2024-01-10T09:15:00Z",
+            documentation: "https://docs.osint-framework.io/modules/whois"
+        },
+        {
+            id: "github",
+            name: "GitHub OSINT",
+            description: "Recherche d'informations sur les utilisateurs et repositories GitHub",
+            version: "1.1.0",
+            status: "available",
+            category: "social",
+            author: "Security Research Team",
+            capabilities: ["User profiles", "Repository analysis", "Code search", "Commit history"],
+            config: {
+                api_token: "",
+                rate_limit: 60
+            },
+            stats: {
+                total_queries: 156,
+                success_rate: 92.1,
+                avg_response_time: 450
+            },
+            last_updated: "2024-01-18T16:20:00Z",
+            documentation: "https://docs.osint-framework.io/modules/github"
+        },
+        {
+            id: "shodan",
+            name: "Shodan Search",
+            description: "Interface avec l'API Shodan pour la reconnaissance IoT et services",
+            version: "2.0.0",
+            status: "maintenance",
+            category: "network",
+            author: "OSINT Framework Team",
+            capabilities: ["Device search", "Service enumeration", "Vulnerability lookup", "Geographic data"],
+            config: {
+                api_key: "",
+                max_results: 100
+            },
+            stats: {
+                total_queries: 78,
+                success_rate: 94.8,
+                avg_response_time: 1200
+            },
+            last_updated: "2024-01-12T11:30:00Z",
+            documentation: "https://docs.osint-framework.io/modules/shodan"
+        },
+        {
+            id: "virustotal",
+            name: "VirusTotal",
+            description: "Analyse de fichiers et URLs avec l'API VirusTotal",
+            version: "1.3.2",
+            status: "available",
+            category: "security",
+            author: "Security Team",
+            capabilities: ["File analysis", "URL scanning", "IP reputation", "Domain analysis"],
+            config: {
+                api_key: "",
+                timeout: 30
+            },
+            stats: {
+                total_queries: 445,
+                success_rate: 96.5,
+                avg_response_time: 980
+            },
+            last_updated: "2024-01-22T08:45:00Z",
+            documentation: "https://docs.osint-framework.io/modules/virustotal"
+        }
+    ];
+
+    // Charger les modules
+    async function loadModules() {
+        try {
+            // Pour la démo, utiliser les modules d'exemple
+            allModules = sampleModules;
+            filteredModules = [...allModules];
+            updateModuleStats();
+            renderModules();
+        } catch (error) {
+            console.error('Erreur chargement modules:', error);
+            showToast('Erreur lors du chargement des modules', 'error');
+        }
+    }
+
+    // Mettre à jour les statistiques
+    function updateModuleStats() {
+        const stats = {
+            active: allModules.filter(m => m.status === 'active').length,
+            inactive: allModules.filter(m => m.status === 'inactive').length,
+            available: allModules.filter(m => m.status === 'available').length,
+            maintenance: allModules.filter(m => m.status === 'maintenance').length
+        };
+
+        document.getElementById('active-modules-count').textContent = stats.active;
+        document.getElementById('inactive-modules-count').textContent = stats.inactive;
+        document.getElementById('available-modules-count').textContent = stats.available;
+        document.getElementById('maintenance-modules-count').textContent = stats.maintenance;
+    }
+
+    // Afficher les modules
+    function renderModules() {
+        const container = document.getElementById('modules-container');
+        container.innerHTML = '';
+
+        if (filteredModules.length === 0) {
+            container.innerHTML = `
+                <div class="col-span-full text-center py-12 text-slate-400">
+                    <i class="fas fa-search text-6xl mb-4 opacity-50"></i>
+                    <h3 class="text-xl font-semibold mb-2">Aucun module trouvé</h3>
+                    <p>Ajustez vos filtres ou installez de nouveaux modules</p>
+                </div>
+            `;
+            return;
+        }
+
+        filteredModules.forEach(module => {
+            const moduleCard = createModuleCard(module);
+            container.appendChild(moduleCard);
+        });
+    }
+
+    // Créer une carte de module
+    function createModuleCard(module) {
+        const card = document.createElement('div');
+        card.className = 'module-card glass-effect rounded-2xl p-6 hover:shadow-xl transition-all duration-300';
+
+        const statusColors = {
+            'active': 'text-green-400 bg-green-400/10',
+            'inactive': 'text-gray-400 bg-gray-400/10',
+            'available': 'text-blue-400 bg-blue-400/10',
+            'maintenance': 'text-purple-400 bg-purple-400/10'
+        };
+
+        const statusIcons = {
+            'active': 'fas fa-check-circle',
+            'inactive': 'fas fa-pause-circle',
+            'available': 'fas fa-download',
+            'maintenance': 'fas fa-tools'
+        };
+
+        const categoryIcons = {
+            'network': 'fas fa-network-wired',
+            'domain': 'fas fa-globe',
+            'email': 'fas fa-envelope',
+            'social': 'fas fa-users',
+            'security': 'fas fa-shield-alt',
+            'crypto': 'fas fa-coins'
+        };
+
+        card.innerHTML = `
+            <div class="flex items-start justify-between mb-4">
+                <div class="flex items-center space-x-3">
+                    <div class="p-2 rounded-lg bg-slate-700/50">
+                        <i class="${categoryIcons[module.category] || 'fas fa-puzzle-piece'} text-xl text-cyan-400"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold">${module.name}</h3>
+                        <div class="flex items-center space-x-2 mt-1">
+                            <span class="text-xs text-slate-400">v${module.version}</span>
+                            <span class="text-xs px-2 py-1 rounded-full ${statusColors[module.status]}">
+                                <i class="${statusIcons[module.status]} mr-1"></i>
+                                ${module.status}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dropdown dropdown-end">
+                    <div tabindex="0" role="button" class="btn btn-ghost btn-sm btn-circle">
+                        <i class="fas fa-ellipsis-v"></i>
+                    </div>
+                    <ul tabindex="0" class="dropdown-content z-[1] menu p-2 shadow glass-effect rounded-box w-40">
+                        <li><a onclick="showModuleDetails('${module.id}')">
+                            <i class="fas fa-info-circle mr-2"></i>Détails
+                        </a></li>
+                        ${module.status === 'active' ? `
+                            <li><a onclick="configureModule('${module.id}')">
+                                <i class="fas fa-cog mr-2"></i>Configurer
+                            </a></li>
+                            <li><a onclick="toggleModule('${module.id}', 'inactive')">
+                                <i class="fas fa-pause mr-2"></i>Désactiver
+                            </a></li>
+                        ` : ''}
+                        ${module.status === 'inactive' ? `
+                            <li><a onclick="toggleModule('${module.id}', 'active')">
+                                <i class="fas fa-play mr-2"></i>Activer
+                            </a></li>
+                        ` : ''}
+                        ${module.status === 'available' ? `
+                            <li><a onclick="installModuleById('${module.id}')">
+                                <i class="fas fa-download mr-2"></i>Installer
+                            </a></li>
+                        ` : ''}
+                        <li><a onclick="uninstallModule('${module.id}')" class="text-error">
+                            <i class="fas fa-trash mr-2"></i>Supprimer
+                        </a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <p class="text-slate-400 text-sm mb-4">${module.description}</p>
+
+            <div class="mb-4">
+                <div class="text-xs text-slate-500 mb-2">Capacités:</div>
+                <div class="flex flex-wrap gap-1">
+                    ${module.capabilities.slice(0, 3).map(cap =>
+                        `<span class="badge badge-outline badge-xs">${cap}</span>`
+                    ).join('')}
+                    ${module.capabilities.length > 3 ?
+                        `<span class="badge badge-outline badge-xs">+${module.capabilities.length - 3}</span>` : ''
+                    }
+                </div>
+            </div>
+
+            ${module.stats ? `
+                <div class="grid grid-cols-3 gap-2 text-xs">
+                    <div class="text-center">
+                        <div class="font-semibold text-cyan-400">${module.stats.total_queries}</div>
+                        <div class="text-slate-500">Requêtes</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="font-semibold text-green-400">${module.stats.success_rate}%</div>
+                        <div class="text-slate-500">Succès</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="font-semibold text-amber-400">${module.stats.avg_response_time}ms</div>
+                        <div class="text-slate-500">Réponse</div>
+                    </div>
+                </div>
+            ` : ''}
+
+            <div class="mt-4 pt-4 border-t border-slate-700/50 text-xs text-slate-500">
+                Auteur: ${module.author} • Mis à jour: ${formatDateTime(module.last_updated)}
+            </div>
+        `;
+
+        return card;
+    }
+
+    // Filtrer les modules
+    function filterModules() {
+        const searchTerm = document.getElementById('search-modules').value.toLowerCase();
+        const statusFilter = document.getElementById('filter-status').value;
+        const categoryFilter = document.getElementById('filter-category').value;
+
+        filteredModules = allModules.filter(module => {
+            const matchesSearch = module.name.toLowerCase().includes(searchTerm) ||
+                                module.description.toLowerCase().includes(searchTerm) ||
+                                module.capabilities.some(cap => cap.toLowerCase().includes(searchTerm));
+
+            const matchesStatus = !statusFilter || module.status === statusFilter;
+            const matchesCategory = !categoryFilter || module.category === categoryFilter;
+
+            return matchesSearch && matchesStatus && matchesCategory;
+        });
+
+        renderModules();
+    }
+
+    // Afficher les détails d'un module
+    function showModuleDetails(moduleId) {
+        const module = allModules.find(m => m.id === moduleId);
+        if (!module) return;
+
+        const content = document.getElementById('module-details-content');
+        const statusColors = {
+            'active': 'text-green-400',
+            'inactive': 'text-gray-400',
+            'available': 'text-blue-400',
+            'maintenance': 'text-purple-400'
+        };
+
+        content.innerHTML = `
+            <div class="space-y-6">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <h2 class="text-2xl font-bold mb-2">${module.name}</h2>
+                        <div class="flex items-center space-x-4 text-sm">
+                            <span class="badge badge-outline">v${module.version}</span>
+                            <span class="${statusColors[module.status]}">${module.status}</span>
+                            <span class="text-slate-400">par ${module.author}</span>
+                        </div>
+                    </div>
+                    ${module.documentation ? `
+                        <a href="${module.documentation}" target="_blank" class="btn btn-outline btn-sm">
+                            <i class="fas fa-external-link-alt mr-2"></i>
+                            Documentation
+                        </a>
+                    ` : ''}
+                </div>
+
+                <div class="bg-slate-800/30 rounded-lg p-4">
+                    <h3 class="font-semibold mb-2">Description</h3>
+                    <p class="text-slate-300">${module.description}</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <h3 class="font-semibold mb-3">Capacités</h3>
+                        <div class="space-y-2">
+                            ${module.capabilities.map(cap => `
+                                <div class="flex items-center space-x-2">
+                                    <i class="fas fa-check text-green-400 text-xs"></i>
+                                    <span class="text-sm">${cap}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    ${module.stats ? `
+                        <div>
+                            <h3 class="font-semibold mb-3">Statistiques</h3>
+                            <div class="space-y-3">
+                                <div class="flex justify-between">
+                                    <span class="text-slate-400">Total des requêtes:</span>
+                                    <span class="font-semibold">${module.stats.total_queries}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-400">Taux de succès:</span>
+                                    <span class="font-semibold text-green-400">${module.stats.success_rate}%</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-400">Temps de réponse moyen:</span>
+                                    <span class="font-semibold text-amber-400">${module.stats.avg_response_time}ms</span>
+                                </div>
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+
+                ${module.config ? `
+                    <div>
+                        <h3 class="font-semibold mb-3">Configuration Actuelle</h3>
+                        <div class="bg-slate-800/50 rounded-lg p-4 font-mono text-sm">
+                            <pre>${JSON.stringify(module.config, null, 2)}</pre>
+                        </div>
+                    </div>
+                ` : ''}
+
+                <div class="flex gap-3">
+                    ${module.status === 'active' ? `
+                        <button onclick="configureModule('${module.id}')" class="btn btn-primary">
+                            <i class="fas fa-cog mr-2"></i>
+                            Configurer
+                        </button>
+                        <button onclick="toggleModule('${module.id}', 'inactive')" class="btn btn-outline">
+                            <i class="fas fa-pause mr-2"></i>
+                            Désactiver
+                        </button>
+                    ` : ''}
+                    ${module.status === 'inactive' ? `
+                        <button onclick="toggleModule('${module.id}', 'active')" class="btn btn-primary">
+                            <i class="fas fa-play mr-2"></i>
+                            Activer
+                        </button>
+                    ` : ''}
+                    ${module.status === 'available' ? `
+                        <button onclick="installModuleById('${module.id}')" class="btn btn-primary">
+                            <i class="fas fa-download mr-2"></i>
+                            Installer
+                        </button>
+                    ` : ''}
+                </div>
+            </div>
+        `;
+
+        document.getElementById('module-details-modal').showModal();
+    }
+
+    // Configurer un module
+    function configureModule(moduleId) {
+        const module = allModules.find(m => m.id === moduleId);
+        if (!module || !module.config) return;
+
+        const container = document.getElementById('config-fields-container');
+        container.innerHTML = '';
+
+        Object.entries(module.config).forEach(([key, value]) => {
+            const field = document.createElement('div');
+            field.className = 'form-control';
+
+            const fieldType = typeof value === 'boolean' ? 'checkbox' :
+                            typeof value === 'number' ? 'number' : 'text';
+
+            if (fieldType === 'checkbox') {
+                field.innerHTML = `
+                    <label class="cursor-pointer label">
+                        <span class="label-text capitalize">${key.replace(/_/g, ' ')}</span>
+                        <input type="checkbox" name="${key}" ${value ? 'checked' : ''} class="checkbox checkbox-primary">
+                    </label>
+                `;
+            } else {
+                field.innerHTML = `
+                    <label class="label">
+                        <span class="label-text capitalize">${key.replace(/_/g, ' ')}</span>
+                    </label>
+                    <input type="${fieldType}" name="${key}" value="${value}" class="input input-bordered">
+                `;
+            }
+
+            container.appendChild(field);
+        });
+
+        document.getElementById('module-config-modal').showModal();
+    }
+
+    // Basculer le statut d'un module
+    async function toggleModule(moduleId, newStatus) {
+        try {
+            const module = allModules.find(m => m.id === moduleId);
+            if (!module) return;
+
+            // Simulation de l'API
+            module.status = newStatus;
+
+            showToast(`Module ${module.name} ${newStatus === 'active' ? 'activé' : 'désactivé'}`, 'success');
+            updateModuleStats();
+            renderModules();
+
+        } catch (error) {
+            console.error('Erreur toggle module:', error);
+            showToast('Erreur lors du changement de statut', 'error');
+        }
+    }
+
+    // Installer un module
+    function installModuleById(moduleId) {
+        const module = allModules.find(m => m.id === moduleId);
+        if (!module) return;
+
+        module.status = 'active';
+        showToast(`Module ${module.name} installé avec succès`, 'success');
+        updateModuleStats();
+        renderModules();
+    }
+
+    // Désinstaller un module
+    function uninstallModule(moduleId) {
+        if (!confirm('Êtes-vous sûr de vouloir supprimer ce module ?')) return;
+
+        const moduleIndex = allModules.findIndex(m => m.id === moduleId);
+        if (moduleIndex === -1) return;
+
+        const module = allModules[moduleIndex];
+        allModules.splice(moduleIndex, 1);
+        filteredModules = [...allModules];
+
+        showToast(`Module ${module.name} supprimé`, 'success');
+        updateModuleStats();
+        renderModules();
+    }
+
+    // Ouvrir le modal d'installation
+    function openInstallModal() {
+        document.getElementById('install-module-modal').showModal();
+    }
+
+    // Installer un nouveau module
+    function installModule() {
+        const source = document.getElementById('install-source').value;
+        const path = document.getElementById('install-path').value;
+
+        if (!path.trim()) {
+            showToast('Veuillez spécifier un chemin ou URL', 'warning');
+            return;
+        }
+
+        // Simulation de l'installation
+        showToast('Installation en cours...', 'info');
+
+        setTimeout(() => {
+            showToast('Module installé avec succès!', 'success');
+            document.getElementById('install-module-modal').close();
+            document.getElementById('install-path').value = '';
+        }, 2000);
+    }
+
+    // Actualiser les modules
+    function refreshModules() {
+        showToast('Actualisation des modules...', 'info');
+        loadModules();
+    }
+
+    // Initialisation
+    document.addEventListener('DOMContentLoaded', function() {
+        loadModules();
+    });
+</script>
+{% endblock %}
